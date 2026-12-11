@@ -134,7 +134,11 @@ public final class MainActivity extends Activity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final List<Uri> exportedVideos = new ArrayList<>();
     private final List<Uri> exportedSubtitles = new ArrayList<>();
-    private final List<Cut> exportedCuts = new ArrayList<>();
+    private final java.util.ArrayDeque<Integer> tabHistory = new java.util.ArrayDeque<>();
+    private final List<List<CaptionOverlay.Cue>> captionsByCut = new ArrayList<>();
+    private final List<String> subtitleSaveErrors = new ArrayList<>();
+    private android.window.OnBackInvokedCallback systemBack;
+    private LinearLayout backBar;
     private final List<FeedItem> localFeedItems = new ArrayList<>();
     private final LruCache<Long, Bitmap> videoThumbnailCache = new LruCache<Long, Bitmap>(24 * 1024 * 1024) {
         @Override protected int sizeOf(Long key, Bitmap bitmap) { return bitmap.getByteCount(); }
@@ -167,7 +171,7 @@ public final class MainActivity extends Activity {
     private boolean currentSubtitlesEnabled;
     private String currentSpeechLanguage = "ko";
     private String currentSubtitleLanguage = "en";
-    private String currentEditTitle = "BinCut";
+
     private String watermarkPosition = "하단 중앙";
     private String topicBadgeMode = "자동 추천";
     private String topicBadgeValue = "";
@@ -211,7 +215,9 @@ public final class MainActivity extends Activity {
         Window window = getWindow();
         window.setStatusBarColor(Color.rgb(8, 11, 9));
         window.setNavigationBarColor(Color.rgb(8, 11, 9));
-        window.getDecorView().setSystemUiVisibility(0);
+        if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false);
+        else window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         cleanupStaleTemporaryFiles();
         loadLocalFeedItems();
         buildScreen();
@@ -273,10 +279,31 @@ public final class MainActivity extends Activity {
     private void buildScreen() {
         appRoot = column();
         appRoot.setBackgroundColor(Color.rgb(8, 11, 9));
+        appRoot.setOnApplyWindowInsetsListener((view, insets) -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets safe = insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                        | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
+                view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+            } else {
+                android.view.DisplayCutout cutout = insets.getDisplayCutout();
+                view.setPadding(Math.max(insets.getSystemWindowInsetLeft(), cutout == null ? 0 : cutout.getSafeInsetLeft()),
+                        Math.max(insets.getSystemWindowInsetTop(), cutout == null ? 0 : cutout.getSafeInsetTop()),
+                        Math.max(insets.getSystemWindowInsetRight(), cutout == null ? 0 : cutout.getSafeInsetRight()),
+                        Math.max(insets.getSystemWindowInsetBottom(), cutout == null ? 0 : cutout.getSafeInsetBottom()));
+            }
+            return insets;
+        });
+        backBar = row();
+        Button back = button("‹  뒤로", false);
+        back.setContentDescription("이전 화면으로");
+        back.setOnClickListener(v -> navigateBack());
+        backBar.addView(back, wrapWrap());
+        appRoot.addView(backBar, matchWrap());
         tabHost = new FrameLayout(this);
         appRoot.addView(tabHost, new LinearLayout.LayoutParams(-1, 0, 1));
         buildBottomNavigation();
         setContentView(appRoot);
+        appRoot.requestApplyInsets();
         switchTab(TAB_HOME);
     }
 
@@ -300,7 +327,15 @@ public final class MainActivity extends Activity {
         footer.setPadding(dp(10), dp(8), dp(10), 0);
         page.addView(footer, matchWrap());
         page.addView(space(12));
-        return scroll;
+        LinearLayout editor = column();
+        editor.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout footerActions = column();
+        footerActions.setPadding(dp(16), dp(6), dp(16), dp(6));
+        footerActions.addView(statusView, matchWrap());
+        footerActions.addView(progressBar, matchWrap());
+        footerActions.addView(editButton, matchWrap());
+        editor.addView(footerActions, matchWrap());
+        return editor;
     }
 
     private void buildBottomNavigation() {
@@ -328,11 +363,19 @@ public final class MainActivity extends Activity {
     }
 
     private void switchTab(int tab) {
-        if (isRunning && tab != selectedTab) {
-            Toast.makeText(this, "편집이 끝나면 다른 탭으로 이동할 수 있습니다.", Toast.LENGTH_SHORT).show();
-            return;
+
+        if (tab != selectedTab) {
+            tabHistory.remove((Integer) selectedTab);
+            tabHistory.addLast(selectedTab);
+            if (tab == TAB_HOME) tabHistory.clear();
         }
+        showTab(tab);
+    }
+
+    private void showTab(int tab) {
         selectedTab = tab;
+        backBar.setVisibility(tab == TAB_HOME ? View.GONE : View.VISIBLE);
+        if (Build.VERSION.SDK_INT >= 33) updateSystemBack();
         tabHost.removeAllViews();
         View content;
         if (tab == TAB_EDITOR) {
@@ -354,6 +397,26 @@ public final class MainActivity extends Activity {
         else if (tab == TAB_OUTPUTS) refreshVideoGallery(true);
         else if (tab == TAB_HOME) refreshHomeFeed();
     }
+
+    @android.annotation.TargetApi(33)
+    private void updateSystemBack() {
+        if ((selectedTab != TAB_HOME || isRunning) && systemBack == null) {
+            systemBack = this::navigateBack;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, systemBack);
+        } else if (selectedTab == TAB_HOME && !isRunning && systemBack != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(systemBack);
+            systemBack = null;
+        }
+    }
+
+    private void navigateBack() {
+        if (selectedTab == TAB_HOME && isRunning) moveTaskToBack(true);
+        else if (selectedTab == TAB_HOME) super.onBackPressed();
+        else showTab(tabHistory.isEmpty() ? TAB_HOME : tabHistory.removeLast());
+    }
+
+    @Override public void onBackPressed() { navigateBack(); }
 
     private void updateBottomNavigation() {
         if (appRoot == null || appRoot.getChildCount() < 2) return;
@@ -426,7 +489,11 @@ public final class MainActivity extends Activity {
         body.addView(label("스토리", 17, TEXT, true), matchWrap());
         LinearLayout stories = row();
         stories.setGravity(Gravity.CENTER_VERTICAL);
-        stories.addView(storyItem("B", "내 스토리", "＋", () -> chooseShareMedia()), new LinearLayout.LayoutParams(0, -2, 1));
+        stories.addView(storyItem("B", "내 스토리", "＋", () -> new android.app.AlertDialog.Builder(this)
+                .setTitle("내 스토리").setItems(new String[]{"동영상 구간 선택", "사진·영상 원본 공유"}, (dialog, which) -> {
+                    if (which == 0) { switchTab(TAB_EDITOR); if (sourceUri == null) chooseVideo(); }
+                    else chooseShareMedia();
+                }).setNegativeButton("닫기", null).show()), new LinearLayout.LayoutParams(0, -2, 1));
         stories.addView(storyItem("▶", "숏폼", "내 작품", () -> switchTab(TAB_OUTPUTS)), new LinearLayout.LayoutParams(0, -2, 1));
         stories.addView(storyItem("▦", "동영상", "모아보기", () -> switchTab(TAB_LIBRARY)), new LinearLayout.LayoutParams(0, -2, 1));
         stories.addView(storyItem("✂", "편집 시작", "만들기", () -> switchTab(TAB_EDITOR)), new LinearLayout.LayoutParams(0, -2, 1));
@@ -876,6 +943,11 @@ public final class MainActivity extends Activity {
     }
 
     private void openEditorWithVideo(Uri uri, String name) {
+        if (isRunning) {
+            Toast.makeText(this, "현재 영상의 편집이 끝난 후 원본을 변경할 수 있습니다.", Toast.LENGTH_SHORT).show();
+            switchTab(TAB_EDITOR);
+            return;
+        }
         sourceUri = uri;
         sourceName = name == null ? "선택한 동영상" : name;
         sourceDurationSeconds = 0;
@@ -1183,7 +1255,7 @@ public final class MainActivity extends Activity {
         LinearLayout speechRow = row();
         LinearLayout speechInfo = column();
         speechInfo.addView(label("원본 음성 인식", 13, TEXT, true), matchWrap());
-        speechInfo.addView(label("기기에서 자막 생성 · 첫 사용 시 모델 다운로드", 11, MUTED, false), matchWrap());
+        speechInfo.addView(label("영상에 자막 표시 + SRT 저장 · 첫 사용 시 모델 다운로드", 11, MUTED, false), matchWrap());
         speechRow.addView(speechInfo, new LinearLayout.LayoutParams(0, -2, 1));
         TextView speechToggle = label(createSubtitles ? "ON" : "OFF", 12, createSubtitles ? GREEN : MUTED, true);
         speechToggle.setGravity(Gravity.CENTER);
@@ -1214,7 +1286,7 @@ public final class MainActivity extends Activity {
         targetLanguageView.setOnClickListener(v -> showTargetLanguagePicker());
         targetLangRow.addView(targetLanguageView, wrapWrap());
         card.addView(targetLangRow, matchWrap());
-        TextView locationNote = label("GPS 위치는 수집하지 않습니다. 기기 언어 또는 제작자가 고른 언어로 SRT 자막을 저장해 업로드할 수 있습니다.", 11, MUTED, false);
+        TextView locationNote = label("GPS 위치는 수집하지 않습니다. 기기 언어 또는 선택한 언어의 자막을 영상에 표시하고 SRT로도 저장합니다.", 11, MUTED, false);
         LinearLayout.LayoutParams locationNoteParams = matchWrap();
         locationNoteParams.topMargin = dp(8);
         card.addView(locationNote, locationNoteParams);
@@ -1492,21 +1564,18 @@ public final class MainActivity extends Activity {
         statusView = label("영상을 선택한 다음 자동 편집을 시작하세요.", 13, MUTED, false);
         statusView.setGravity(Gravity.CENTER);
         statusView.setPadding(dp(8), dp(9), dp(8), dp(10));
-        page.addView(statusView, matchWrap());
+        statusView.setMaxLines(3);
+        statusView.setEllipsize(android.text.TextUtils.TruncateAt.END);
 
         progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progressBar.setIndeterminate(true);
         progressBar.setVisibility(View.GONE);
-        LinearLayout.LayoutParams progressParams = matchWrap();
-        progressParams.bottomMargin = dp(10);
-        page.addView(progressBar, progressParams);
 
-        editButton = button("자동 편집 시작", true);
+
+        editButton = button("스토리 구간 선택", true);
         editButton.setTextSize(16);
         editButton.setOnClickListener(v -> startEditing());
-        LinearLayout.LayoutParams buttonParams = matchWrap();
-        buttonParams.topMargin = dp(2);
-        page.addView(editButton, buttonParams);
+
     }
 
     private void buildOutputCard() {
@@ -1634,11 +1703,12 @@ public final class MainActivity extends Activity {
         currentSubtitlesEnabled = makeSubtitles;
         currentSpeechLanguage = inputSpeechLanguage;
         currentSubtitleLanguage = outputLanguage;
-        currentEditTitle = title;
+
         isRunning = true;
         exportedVideos.clear();
         exportedSubtitles.clear();
-        exportedCuts.clear();
+        captionsByCut.clear();
+        subtitleSaveErrors.clear();
         editButton.setEnabled(false);
         progressBar.setVisibility(View.VISIBLE);
         progressBar.setIndeterminate(true);
@@ -1659,7 +1729,7 @@ public final class MainActivity extends Activity {
                         ? analyzeAudio(input, duration, pcm)
                         : AudioAnalysis.empty(duration);
                 List<Cut> cuts = chooseCuts(analysis, duration, seconds, requested, useSound, useVoice);
-                speechPcmFile = pcm != null && pcm.isFile() && pcm.length() > 0 ? pcm : null;
+                speechPcmFile = pcm;
                 mainHandler.post(() -> {
                     statusView.setText("하이라이트 " + cuts.size() + "개를 찾았습니다. 렌더링 전에 구간을 확인하세요.");
                     outputSummaryView.setText("하이라이트 후보 " + cuts.size() + "개 · 원하는 구간을 고르고 시간을 조정할 수 있습니다.");
@@ -1736,13 +1806,11 @@ public final class MainActivity extends Activity {
                 return;
             }
             selectedCuts.sort(Comparator.comparingDouble((Cut cut) -> cut.score).reversed());
-            exportedCuts.clear();
-            exportedCuts.addAll(selectedCuts);
-            renderStartedElapsedMs = SystemClock.elapsedRealtime();
+
             processingStage = "숏폼 렌더링";
             outputSummaryView.setText("선택한 숏폼 " + selectedCuts.size() + "편을 만드는 중…");
             dialog.dismiss();
-            renderNext(input, selectedCuts, 0, title, watermark);
+            prepareCaptions(input, selectedCuts, title, watermark);
         }));
         dialog.show();
     }
@@ -1820,6 +1888,7 @@ public final class MainActivity extends Activity {
     private void finishCancelled() {
         cleanupSpeechPcm();
         isRunning = false;
+        if (Build.VERSION.SDK_INT >= 33) updateSystemBack();
         editButton.setEnabled(true);
         progressBar.setVisibility(View.GONE);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -1967,7 +2036,14 @@ public final class MainActivity extends Activity {
 
     private void renderNext(Uri input, List<Cut> cuts, int index, String title, String watermark) {
         if (index >= cuts.size()) {
-            finishSuccessfully();
+            String message = "숏폼 " + exportedVideos.size() + "편 저장 완료";
+            if (currentSubtitlesEnabled) {
+                long count = captionsByCut.stream().filter(cues -> !cues.isEmpty()).count();
+                message += " · 영상 자막 " + count + "편 · SRT " + exportedSubtitles.size() + "개";
+                if (count < cuts.size()) message += "\n인식된 말소리가 없는 구간은 자막 없이 저장했습니다.";
+            }
+            if (!subtitleSaveErrors.isEmpty()) message += "\nSRT 저장 실패: " + android.text.TextUtils.join(", ", subtitleSaveErrors);
+            completeRun(message);
             return;
         }
         Cut cut = cuts.get(index);
@@ -2286,9 +2362,15 @@ public final class MainActivity extends Activity {
                     .setFrameRate(30)
                     .setEffects(new Effects(Collections.emptyList(), videoEffects))
                     .build();
-            Composition composition = new Composition.Builder(
-                    EditedMediaItemSequence.withAudioAndVideoFrom(Collections.singletonList(editedMediaItem)))
-                    .build();
+            Composition.Builder compositionBuilder = new Composition.Builder(
+                    EditedMediaItemSequence.withAudioAndVideoFrom(Collections.singletonList(editedMediaItem)));
+            List<CaptionOverlay.Cue> cues = captionsByCut.isEmpty() ? Collections.emptyList() : captionsByCut.get(index);
+            if (!cues.isEmpty()) {
+                // A single clipped item per composition: these timestamps start at the clip boundary.
+                compositionBuilder.setEffects(new Effects(Collections.emptyList(), Collections.singletonList(
+                        new OverlayEffect(Collections.singletonList(new CaptionOverlay(cues))))));
+            }
+            Composition composition = compositionBuilder.build();
 
             File tempDir = new File(getExternalFilesDir(Environment.DIRECTORY_MOVIES), "BinCutTemp");
             if (!tempDir.exists() && !tempDir.mkdirs()) throw new IllegalStateException("임시 저장 폴더를 만들 수 없습니다.");
@@ -2302,8 +2384,19 @@ public final class MainActivity extends Activity {
                         public void onCompleted(Composition completedComposition, ExportResult exportResult) {
                             worker.execute(() -> {
                                 try {
-                                    Uri saved = publishVideo(output, title, index + 1, cut.startSeconds);
+                                    String filename = makeFilename(title, index + 1, cut.startSeconds);
+                                    Uri saved = publishVideo(output, filename);
+                                    Uri sidecar = null;
+                                    String sidecarError = null;
+                                    if (!cues.isEmpty()) {
+                                        try { sidecar = publishSubtitle(cues, filename, currentSubtitleLanguage); }
+                                        catch (Exception error) { sidecarError = (index + 1) + "번 (" + readableError(error) + ")"; }
+                                    }
+                                    Uri savedSidecar = sidecar;
+                                    String failedSidecar = sidecarError;
                                     mainHandler.post(() -> {
+                                        if (savedSidecar != null) exportedSubtitles.add(savedSidecar);
+                                        if (failedSidecar != null) subtitleSaveErrors.add(failedSidecar);
                                         exportedVideos.add(saved);
                                         recycleActiveOverlay();
                                         progressBar.setProgress((index + 1) * 100);
@@ -2334,9 +2427,9 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private Uri publishVideo(File inputFile, String title, int index, int startSeconds) throws Exception {
+    private Uri publishVideo(File inputFile, String filename) throws Exception {
         ContentValues values = new ContentValues();
-        values.put(MediaStore.Video.Media.DISPLAY_NAME, makeFilename(title, index, startSeconds));
+        values.put(MediaStore.Video.Media.DISPLAY_NAME, filename);
         values.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4");
         values.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/BinCut");
         values.put(MediaStore.Video.Media.IS_PENDING, 1);
@@ -2369,101 +2462,70 @@ public final class MainActivity extends Activity {
                 new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.KOREA).format(new Date()) + ".mp4";
     }
 
-    private void finishSuccessfully() {
-        if (!currentSubtitlesEnabled) {
+    private void prepareCaptions(Uri input, List<Cut> cuts, String title, String watermark) {
+        Runnable render = () -> {
             cleanupSpeechPcm();
-            completeRun("숏폼 " + exportedVideos.size() + "편 저장 완료");
+            renderStartedElapsedMs = SystemClock.elapsedRealtime();
+            renderNext(input, cuts, 0, title, watermark);
+        };
+        File pcm = speechPcmFile;
+        if (!currentSubtitlesEnabled || pcm == null || pcm.length() < 2) {
+            render.run();
             return;
         }
-        processingStage = "음성 인식 및 자막 번역";
-        statusView.setText("영상 저장 완료 · 음성을 인식하고 자막을 번역하는 중…");
-        ProcessingService.update(this, "음성 인식 및 번역 자막 생성 중", 95);
-        outputSummaryView.setText("숏폼 저장 완료\n음성 인식 및 SRT 자막 생성 중…");
+        progressBar.setIndeterminate(true);
+        postStatus("자막용 음성 인식 모델 준비 중…");
         worker.execute(() -> {
+            List<List<CaptionOverlay.Cue>> prepared = new ArrayList<>();
+            Translator translator = null;
             try {
-                File pcm = speechPcmFile;
-                if (pcm == null || !pcm.isFile() || pcm.length() < 2) {
-                    throw new IllegalStateException("영상에서 읽을 수 있는 음성 트랙을 찾지 못했습니다.");
+                File folder = ensureVoskModel(currentSpeechLanguage);
+                String source = speechTranslateCode(currentSpeechLanguage);
+                String target = currentSubtitleLanguage;
+                if (!source.equals(target)) {
+                    translator = Translation.getClient(new TranslatorOptions.Builder()
+                            .setSourceLanguage(source).setTargetLanguage(target).build());
+                    postStatus("번역 언어 모델 준비 중…");
+                    Tasks.await(translator.downloadModelIfNeeded(new DownloadConditions.Builder().build()));
                 }
-                postStatus("음성 인식 모델을 준비하는 중… (최초 1회 다운로드)");
-                File modelFolder = ensureVoskModel(currentSpeechLanguage);
-                postStatus("영상 음성을 인식하고 있습니다…");
-                List<SpeechSegment> speech = transcribePcm(pcm, modelFolder);
-                if (speech.isEmpty()) {
-                    throw new IllegalStateException("인식된 말소리가 없습니다. 영상에 음성이 있는지 확인해 주세요.");
-                }
-
-                String sourceCode = speechTranslateCode(currentSpeechLanguage);
-                String targetCode = currentSubtitleLanguage;
-                Translator translator = null;
-                if (!sourceCode.equals(targetCode)) {
-                    if (!TranslateLanguage.getAllLanguages().contains(sourceCode) ||
-                            !TranslateLanguage.getAllLanguages().contains(targetCode)) {
-                        throw new IllegalStateException("선택한 자막 언어 조합을 번역 라이브러리에서 지원하지 않습니다.");
-                    }
-                    TranslatorOptions options = new TranslatorOptions.Builder()
-                            .setSourceLanguage(sourceCode)
-                            .setTargetLanguage(targetCode)
-                            .build();
-                    translator = Translation.getClient(options);
-                }
-
-                List<Uri> subtitleUris = new ArrayList<>();
-                try {
-                    if (translator != null) {
-                        postStatus("번역 언어 모델을 준비하는 중… (최초 1회 다운로드)");
-                        Tasks.await(translator.downloadModelIfNeeded(new DownloadConditions.Builder().build()));
-                    }
-                    for (int i = 0; i < exportedCuts.size(); i++) {
-                        Cut cut = exportedCuts.get(i);
-                        StringBuilder srt = new StringBuilder();
-                        int entry = 1;
-                        double clipStart = cut.startSeconds;
-                        double clipEnd = cut.startSeconds + cut.durationSeconds;
-                        for (SpeechSegment segment : speech) {
-                            double start = Math.max(clipStart, segment.startSeconds);
-                            double end = Math.min(clipEnd, segment.endSeconds);
-                            if (end <= start || segment.text.isEmpty()) continue;
-                            String caption = segment.text;
-                            if (translator != null) caption = Tasks.await(translator.translate(caption));
-                            caption = caption.trim().replace('\n', ' ').replace('\r', ' ');
-                            if (caption.isEmpty()) continue;
-                            srt.append(entry++).append('\n')
-                                    .append(srtTimestamp(Math.max(0, start - clipStart))).append(" --> ")
-                                    .append(srtTimestamp(Math.max(0, end - clipStart))).append('\n')
-                                    .append(caption).append("\n\n");
+                try (Model model = new Model(folder.getAbsolutePath());
+                     java.io.RandomAccessFile audio = new java.io.RandomAccessFile(pcm, "r")) {
+                    for (Cut cut : cuts) {
+                        postStatus("구간 음성 인식 중 · " + (prepared.size() + 1) + "/" + cuts.size());
+                        List<CaptionOverlay.Cue> recognized = recognizeCut(audio, model, cut);
+                        List<CaptionOverlay.Cue> translated = new ArrayList<>();
+                        for (CaptionOverlay.Cue cue : recognized) {
+                            String text = translator == null ? cue.text : Tasks.await(translator.translate(cue.text));
+                            if (!text.trim().isEmpty()) translated.add(new CaptionOverlay.Cue(cue.startSeconds, cue.endSeconds, text.trim()));
                         }
-                        if (entry > 1) {
-                            File srtFile = new File(getCacheDir(), "bincut_" + (i + 1) + ".srt");
-                            try (OutputStream out = new FileOutputStream(srtFile)) {
-                                out.write(srt.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                            }
-                            subtitleUris.add(publishSubtitle(srtFile, i + 1, exportedCuts.get(i).startSeconds, currentEditTitle, targetCode));
-                        }
+                        prepared.add(translated);
                     }
-                } finally {
-                    if (translator != null) translator.close();
                 }
-                List<Uri> finalUris = subtitleUris;
                 mainHandler.post(() -> {
-                    exportedSubtitles.addAll(finalUris);
-                    cleanupSpeechPcm();
-                    if (finalUris.isEmpty()) {
-                        completeRun("숏폼 " + exportedVideos.size() + "편 저장 완료 · 음성 자막은 만들지 못했습니다.");
-                    } else {
-                        completeRun("숏폼 " + exportedVideos.size() + "편과 SRT 자막 " + finalUris.size() + "개를 저장했습니다.");
-                    }
+                    if (isFinishing() || activityDestroyed) return;
+                    captionsByCut.clear();
+                    captionsByCut.addAll(prepared);
+                    render.run();
                 });
-            } catch (Exception error) {
-                cleanupSpeechPcm();
-                String message = readableError(error);
-                mainHandler.post(() -> completeRun("숏폼 " + exportedVideos.size() + "편 저장 완료 · 자막 생성 실패: " + message));
-            }
+            } catch (Exception e) {
+                String reason = readableError(e);
+                mainHandler.post(() -> {
+                    if (isFinishing() || activityDestroyed) return;
+                    String message = "네트워크 연결과 저장 공간을 확인한 후 다시 시도하세요.\n\n" + reason;
+                    statusView.setText("자막 준비를 마치지 못했습니다.");
+                    new android.app.AlertDialog.Builder(this).setTitle("자막 준비 실패").setMessage(message)
+                            .setPositiveButton("다시 시도", (d, w) -> prepareCaptions(input, cuts, title, watermark))
+                            .setNeutralButton("자막 없이 편집", (d, w) -> { currentSubtitlesEnabled = false; render.run(); })
+                            .setNegativeButton("취소", (d, w) -> finishCancelled())
+                            .setOnCancelListener(d -> finishCancelled()).show();
+                });
+            } finally { if (translator != null) translator.close(); }
         });
     }
 
     private void completeRun(String message) {
         isRunning = false;
+        if (Build.VERSION.SDK_INT >= 33) updateSystemBack();
         editButton.setEnabled(true);
         progressBar.setVisibility(View.GONE);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -2486,10 +2548,20 @@ public final class MainActivity extends Activity {
     }
 
     private void postStatus(String message) {
+        reportStage(message, -1);
+    }
+
+    private void reportStage(String message, int percent) {
         mainHandler.post(() -> {
+            if (!isRunning || activityDestroyed) return;
             processingStage = message;
-            if (statusView != null) statusView.setText(message);
-            if (isRunning) ProcessingService.update(this, message, progressBar == null ? -1 : progressBar.getProgress());
+            statusView.setText(message);
+            progressBar.setIndeterminate(percent < 0);
+            if (percent >= 0) {
+                progressBar.setMax(100);
+                progressBar.setProgress(percent);
+            }
+            ProcessingService.update(this, message, percent);
         });
     }
 
@@ -2500,7 +2572,18 @@ public final class MainActivity extends Activity {
         File model = new File(root, modelName);
         if (new File(model, "am/final.mdl").isFile()) return model;
 
-        File archive = new File(getCacheDir(), modelName + ".zip");
+        File archive = File.createTempFile("bincut_model_", ".zip", getCacheDir());
+        File extracted = new File(root, archive.getName() + ".staging");
+        try {
+            downloadModel(modelName, archive);
+            return installModel(modelName, model, archive, extracted);
+        } finally {
+            archive.delete();
+            deleteTree(extracted);
+        }
+    }
+
+    private void downloadModel(String modelName, File archive) throws Exception {
         HttpURLConnection connection = null;
         try {
             URL url = new URL("https://alphacephei.com/vosk/models/" + modelName + ".zip");
@@ -2515,14 +2598,28 @@ public final class MainActivity extends Activity {
             try (InputStream in = connection.getInputStream(); OutputStream out = new FileOutputStream(archive)) {
                 byte[] buffer = new byte[64 * 1024];
                 int read;
-                while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+                long total = connection.getContentLengthLong(), received = 0, lastUpdate = 0;
+                while ((read = in.read(buffer)) != -1) {
+                    out.write(buffer, 0, read);
+                    received += read;
+                    long now = SystemClock.elapsedRealtime();
+                    if (now - lastUpdate >= 300 || received == total) {
+                        int percent = total > 0 ? (int)Math.min(100, received * 100 / total) : -1;
+                        String amount = String.format(Locale.KOREA, "%.1f MB", received / 1048576.0);
+                        reportStage("음성 모델 다운로드 · " + (percent < 0 ? amount : percent + "% · " + amount), percent);
+                        lastUpdate = now;
+                    }
+                }
+                if (total > 0 && total != received) throw new java.io.IOException("모델 다운로드가 중단되었습니다.");
             }
         } finally {
             if (connection != null) connection.disconnect();
         }
 
-        File extracted = new File(root, modelName + "_extract");
-        deleteTree(extracted);
+    }
+
+    private File installModel(String modelName, File model, File archive, File extracted) throws Exception {
+        postStatus("음성 모델 설치 중…");
         if (!extracted.mkdirs()) throw new IllegalStateException("음성 모델을 풀 폴더를 만들지 못했습니다.");
         String base = extracted.getCanonicalPath() + File.separator;
         try (ZipInputStream zip = new ZipInputStream(new FileInputStream(archive))) {
@@ -2543,17 +2640,14 @@ public final class MainActivity extends Activity {
                 }
                 zip.closeEntry();
             }
-        } finally {
-            archive.delete();
         }
         File unpackedModel = new File(extracted, modelName);
         if (!new File(unpackedModel, "am/final.mdl").isFile()) {
-            deleteTree(extracted);
             throw new IllegalStateException("내려받은 음성 모델의 형식이 올바르지 않습니다.");
         }
+        if (new File(model, "am/final.mdl").isFile()) return model;
         deleteTree(model);
         if (!unpackedModel.renameTo(model)) throw new IllegalStateException("음성 모델을 설치하지 못했습니다.");
-        deleteTree(extracted);
         return model;
     }
 
@@ -2566,45 +2660,50 @@ public final class MainActivity extends Activity {
         file.delete();
     }
 
-    private List<SpeechSegment> transcribePcm(File pcmFile, File modelFolder) throws Exception {
-        List<SpeechSegment> segments = new ArrayList<>();
-        try (Model model = new Model(modelFolder.getAbsolutePath()); Recognizer recognizer = new Recognizer(model, 16_000f);
-             InputStream input = new FileInputStream(pcmFile)) {
+    private List<CaptionOverlay.Cue> recognizeCut(java.io.RandomAccessFile audio, Model model, Cut cut) throws Exception {
+        List<CaptionOverlay.Cue> cues = new ArrayList<>();
+        // 16 kHz mono PCM16, two bytes per sample.
+        audio.seek(cut.startSeconds * 32000L);
+        long remaining = cut.durationSeconds * 32000L;
+        try (Recognizer recognizer = new Recognizer(model, 16_000f)) {
             recognizer.setWords(true);
-            byte[] buffer = new byte[8_000];
-            int read;
-            while ((read = input.read(buffer)) != -1) {
-                if (recognizer.acceptWaveForm(buffer, read)) {
-                    SpeechSegment segment = parseSpeechSegment(recognizer.getResult());
-                    if (segment != null) segments.add(segment);
-                }
+            byte[] buffer = new byte[8000];
+            while (remaining > 0) {
+                int n = audio.read(buffer, 0, (int) Math.min(remaining, buffer.length));
+                if (n < 0) break;
+                if (recognizer.acceptWaveForm(buffer, n)) appendCaptions(cues, recognizer.getResult(), cut.durationSeconds);
+                remaining -= n;
             }
-            SpeechSegment finalSegment = parseSpeechSegment(recognizer.getFinalResult());
-            if (finalSegment != null) segments.add(finalSegment);
+            appendCaptions(cues, recognizer.getFinalResult(), cut.durationSeconds);
         }
-        segments.sort(Comparator.comparingDouble(segment -> segment.startSeconds));
-        return segments;
+        return cues;
     }
 
-    private SpeechSegment parseSpeechSegment(String resultJson) {
-        try {
-            JSONObject result = new JSONObject(resultJson);
-            String text = result.optString("text", "").trim();
-            if (text.isEmpty()) return null;
-            JSONArray words = result.optJSONArray("result");
-            if (words == null || words.length() == 0) return null;
-            double start = words.getJSONObject(0).optDouble("start", -1);
-            double end = words.getJSONObject(words.length() - 1).optDouble("end", -1);
-            if (start < 0 || end <= start) return null;
-            return new SpeechSegment(start, end, text);
-        } catch (Exception ignored) {
-            return null;
+    private static void appendCaptions(List<CaptionOverlay.Cue> cues, String json, int duration) throws Exception {
+        JSONArray words = new JSONObject(json).optJSONArray("result");
+        if (words == null) return;
+        StringBuilder phrase = new StringBuilder();
+        double start = 0, end = 0;
+        for (int i = 0; i < words.length(); i++) {
+            JSONObject word = words.getJSONObject(i);
+            String text = word.optString("word", "").trim();
+            double from = Math.max(0, word.optDouble("start", -1)), to = Math.min(duration, word.optDouble("end", -1));
+            if (text.isEmpty() || to <= from) continue;
+            if (phrase.length() > 0 && (phrase.length() + text.length() > 32 || to - start > 3.8 || from - end > 0.55)) {
+                cues.add(new CaptionOverlay.Cue(start, end, phrase.toString()));
+                phrase.setLength(0);
+            }
+            if (phrase.length() == 0) start = from;
+            else phrase.append(' ');
+            phrase.append(text);
+            end = to;
         }
+        if (phrase.length() > 0) cues.add(new CaptionOverlay.Cue(start, end, phrase.toString()));
     }
 
-    private Uri publishSubtitle(File file, int index, int startSeconds, String title, String language) throws Exception {
+    private Uri publishSubtitle(List<CaptionOverlay.Cue> cues, String videoName, String language) throws Exception {
         ContentValues values = new ContentValues();
-        values.put(MediaStore.Downloads.DISPLAY_NAME, makeSubtitleFilename(title, index, startSeconds, language));
+        values.put(MediaStore.Downloads.DISPLAY_NAME, makeSubtitleFilename(videoName, language));
         values.put(MediaStore.Downloads.MIME_TYPE, "application/x-subrip");
         values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/BinCut/Subtitles");
         values.put(MediaStore.Downloads.IS_PENDING, 1);
@@ -2612,11 +2711,14 @@ public final class MainActivity extends Activity {
         Uri result = getContentResolver().insert(collection, values);
         if (result == null) throw new IllegalStateException("자막 저장 위치를 만들지 못했습니다.");
         boolean success = false;
-        try (InputStream in = new FileInputStream(file); OutputStream out = getContentResolver().openOutputStream(result, "w")) {
+        try (OutputStream out = getContentResolver().openOutputStream(result, "w")) {
             if (out == null) throw new IllegalStateException("자막 파일을 쓸 수 없습니다.");
-            byte[] buffer = new byte[16 * 1024];
-            int read;
-            while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+            int number = 0;
+            for (CaptionOverlay.Cue cue : cues) {
+                String entry = (++number) + "\n" + srtTimestamp(cue.startSeconds) + " --> "
+                        + srtTimestamp(cue.endSeconds) + "\n" + cue.text + "\n\n";
+                out.write(entry.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
             out.flush();
             values.clear();
             values.put(MediaStore.Downloads.IS_PENDING, 0);
@@ -2624,13 +2726,11 @@ public final class MainActivity extends Activity {
             success = true;
             return result;
         } finally {
-            file.delete();
             if (!success) getContentResolver().delete(result, null, null);
         }
     }
 
-    private String makeSubtitleFilename(String title, int index, int startSeconds, String language) {
-        String videoName = makeFilename(title, index, startSeconds);
+    private String makeSubtitleFilename(String videoName, String language) {
         int extension = videoName.lastIndexOf('.');
         String base = extension > 0 ? videoName.substring(0, extension) : videoName;
         return base + "_" + language + ".srt";
@@ -2648,6 +2748,7 @@ public final class MainActivity extends Activity {
     private void finishWithError(String message) {
         cleanupSpeechPcm();
         isRunning = false;
+        if (Build.VERSION.SDK_INT >= 33) updateSystemBack();
         editButton.setEnabled(true);
         progressBar.setVisibility(View.GONE);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -2960,7 +3061,7 @@ public final class MainActivity extends Activity {
             sampleCounts = new long[bucketCount];
             voiceSums = new double[bucketCount];
             voiceFrameCounts = new int[bucketCount];
-            speechOut = speechPcm == null ? null : new FileOutputStream(speechPcm);
+            speechOut = speechPcm == null ? null : new java.io.BufferedOutputStream(new FileOutputStream(speechPcm), 65536);
             setSampleRate(sampleRate);
         }
 
@@ -2975,6 +3076,16 @@ public final class MainActivity extends Activity {
             data.limit(end);
             long startUs = Math.max(0, info.presentationTimeUs);
             long frameNumber = 0;
+            long sampleLimit = squareSums.length * 16_000L;
+            if (speechOut != null) {
+                // Keep gaps (including a delayed audio track) aligned with video timestamps.
+                long firstSample = Math.min(sampleLimit, Math.round(startUs * 0.016));
+                while (nextSpeechSample < firstSample) {
+                    speechOut.write(0);
+                    speechOut.write(0);
+                    nextSpeechSample++;
+                }
+            }
             while (data.hasRemaining()) {
                 double value;
                 if (encoding == AudioFormat.ENCODING_PCM_FLOAT && data.remaining() >= 4) {
@@ -2994,7 +3105,8 @@ public final class MainActivity extends Activity {
                     pendingChannels = 0;
                     double sampleTime = startUs / 1_000_000.0 + (double) frameNumber / sampleRate;
                     if (speechOut != null) {
-                        if (sampleTime * 16_000.0 >= nextSpeechSample) {
+                        long endSample = Math.min(sampleLimit, Math.round((sampleTime + 1.0 / sampleRate) * 16_000));
+                        while (nextSpeechSample < endSample) {
                             int pcm = (int) Math.round(Math.max(-1.0, Math.min(1.0, mono)) * 32767.0);
                             speechOut.write(pcm & 0xff);
                             speechOut.write((pcm >>> 8) & 0xff);
@@ -3168,15 +3280,5 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private static final class SpeechSegment {
-        final double startSeconds;
-        final double endSeconds;
-        final String text;
 
-        SpeechSegment(double startSeconds, double endSeconds, String text) {
-            this.startSeconds = startSeconds;
-            this.endSeconds = endSeconds;
-            this.text = text;
-        }
-    }
 }
