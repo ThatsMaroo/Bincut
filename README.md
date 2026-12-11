@@ -1,23 +1,36 @@
 # BinCut
 
-긴 동영상에서 하이라이트를 골라 자막이 있는 세로 숏폼으로 편집하는 Android 앱입니다. 이 저장소에서는 1.1.0용 화면 코드와 원본 프로젝트에 적용하는 도구, 개발 기록을 관리합니다.
+긴 영상에서 하이라이트를 골라 세로 숏폼으로 저장합니다. 영상 분석과 편집은 휴대폰이나 PC에서 처리합니다.
 
-**[BinCut Lab APK 받기](https://github.com/ThatsMaroo/Bincut/releases/tag/v1.1.0-lab.1)** · [변경 내역과 적용 방법](HANDOFF.md)
+## 다운로드
 
-## 휴대폰에서 열기
+| 기기 | 파일 | 설치와 실행 |
+| --- | --- | --- |
+| Android 10 이상 · ARM64 | **[BinCut 1.1.1 APK](https://github.com/ThatsMaroo/Bincut/raw/refs/heads/downloads/BinCut-Android-1.1.1-arm64.apk)** | APK를 열어 설치합니다. 기존 1.1.0과 앱 ID와 서명이 같은 개발용 빌드입니다. |
+| Windows 10·11 · x64 | **[BinCut Windows ZIP](https://github.com/ThatsMaroo/Bincut/raw/refs/heads/downloads/BinCut-Windows-x64.zip)** | 폴더에 모두 풀고 `BinCut.exe`를 실행합니다. .NET Framework 4.8이 필요합니다. |
 
-릴리스의 **Assets**에서 `BinCut-Lab-arm64.apk`를 받습니다. Android 10 이상 arm64 기기용 개발 빌드입니다. **BinCut Lab**은 기존 BinCut과 별도로 설치되며 권한과 앱 설정도 따로 관리합니다. 실기기 동작은 아직 확인하지 않았습니다.
+[Android 프로젝트 ZIP](https://github.com/ThatsMaroo/Bincut/raw/refs/heads/downloads/BinCut-Android-1.1.1-source.zip) · [모든 소스 받기](https://github.com/ThatsMaroo/Bincut/archive/refs/heads/main.zip) · [이전 버전과 SHA-256](https://github.com/ThatsMaroo/Bincut/tree/downloads)
 
-처음에 갤러리 접근을 건너뛰어도 파일을 직접 골라 편집할 수 있습니다. 맨 오른쪽 **더보기**에서 기본 크레딧과 저장 위치, 동영상 접근 권한, 휴대폰 글자 크기 설정을 찾을 수 있습니다.
+## Android에서 첫 영상 만들기
 
-## 개발 자료
+1. 홈에서 **새 숏폼 만들기**를 누르거나 갤러리에서 영상을 선택합니다.
+2. 편집에서 길이와 개수를 정합니다. 자동 자막을 켜면 음성 언어와 자막 언어를 고를 수 있습니다.
+3. **스토리 구간 선택**에서 후보를 미리 보고 시작과 끝을 조정합니다. **선택 구간 렌더링**을 누르면 작품 탭에서 완성본을 볼 수 있습니다.
 
-| 자료 | 용도 |
+1.1.1은 원본 편집 엔진에 Lab에서 작업한 다섯 탭 화면을 적용한 버전입니다. [기존 Lab 1.1.0](https://github.com/ThatsMaroo/Bincut/releases/tag/v1.1.0-lab.1)은 별도 설치용 앱입니다. 1.1.1의 빌드와 서명은 확인했으며 실기기 편집은 아직 검증하지 않았습니다.
+
+## 다른 PC에서 개발 이어가기
+
+```sh
+git clone --single-branch --branch main https://github.com/ThatsMaroo/Bincut.git
+```
+
+| 경로 | 내용 |
 | --- | --- |
-| [Android 화면 코드](android-ui/BinCutUI.java.inc) | 원본 `MainActivity`에 삽입하는 다섯 탭 UI |
-| [적용 도구](android-ui/ApplyBinCut.java) | JDK 17 이상에서 원본을 백업한 뒤 화면 코드 반영 |
-| [작업 기록](HANDOFF.md) | 날짜별 변경 사항, 원본 프로젝트 적용법, 복구 방법, 기기 확인 항목 |
-| [Lab 패키징 자료](tools/lab) | 1.1.0 APK에 새 화면을 연결할 때 사용한 선언과 변환 코드 |
-| [이전 화면 시안](ui/v2/BinCut.html) | 세 탭과 북마크를 실험한 브라우저 시안. [v2 연결 안내](ui/v2/README.txt)는 이 시안에만 해당합니다. |
+| [android](android) | Android Studio에서 열 수 있는 전체 프로젝트. 최신 화면이 이미 적용되어 있습니다. |
+| [windows](windows) | Windows 편집기 소스, 빌드 스크립트, 아이콘과 라이선스 문서 |
+| [HANDOFF.md](HANDOFF.md) | 변경 기록, 이전 버전, 실기기 확인 항목 |
+| [android-ui](android-ui) · [tools/lab](tools/lab) | 1.1.0 원본에 화면을 적용하는 도구와 Lab 패키징 기록 |
+| [ui/v2](ui/v2) · [archive/windows](archive/windows) | 이전 화면 시안과 초기 Python·C# 편집기 |
 
-원본 Android Studio 프로젝트와 영상 편집 엔진 전체는 이 저장소에 포함되어 있지 않습니다. 기존 앱에 적용하려면 [원본 프로젝트에 적용하기](HANDOFF.md#원본-프로젝트에-적용하기)를 따르세요.
+실행 파일은 [downloads 브랜치](https://github.com/ThatsMaroo/Bincut/tree/downloads)에 모았습니다. 서명 키, 개인별 SDK 설정, 편집에 사용한 영상은 소스에 포함하지 않습니다.

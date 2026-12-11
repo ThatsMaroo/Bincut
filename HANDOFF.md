@@ -1,5 +1,17 @@
 # BinCut 작업 기록과 적용 방법
 
+## 현재 개발 기준
+
+**2026년 12월 11일 통합본**은 [android](android) 폴더를 Android Studio에서 바로 열어 작업합니다. 1.1.0 원본에 이 저장소의 다섯 탭 화면을 적용해 1.1.1로 빌드했습니다. 화면 적용 도구를 다시 실행할 필요가 없습니다. Windows 프로젝트는 [windows](windows)에 있습니다.
+
+| 버전 | 보관한 자료 |
+| --- | --- |
+| [Android 1.0.0](https://github.com/ThatsMaroo/Bincut/tree/b179de438d9055d2b1fa5428400bb01bcb09f81c/android) | 초기 Android 프로젝트와 [Windows 초기 편집기](archive/windows) |
+| [Android 1.1.0](https://github.com/ThatsMaroo/Bincut/tree/6b29c132cda0b62ef86f785ead2b59ba8788f5fc/android) | Lab 화면을 적용하기 전의 원본 프로젝트와 Windows x64 소스 |
+| Android 1.1.1 | 원본 편집 엔진과 Lab 화면을 결합했습니다. 앱 ID는 `com.bincut.app`, 버전 코드는 3입니다. 설치 파일의 DEX와 네이티브 라이브러리를 압축했습니다. |
+
+[설치 파일 보관소](https://github.com/ThatsMaroo/Bincut/tree/downloads)에서 최신 설치본과 이전 Android 빌드를 받을 수 있습니다. 개인별 SDK 경로와 키스토어는 별도로 관리합니다.
+
 ## 작업 이력
 
 | 날짜 | 진행 내용 |
@@ -24,6 +36,8 @@
 상태 표시줄, 카메라 홀, 하단 제스처 영역과 키보드를 고려해 여백을 계산합니다. 홈을 제외한 탭에는 뒤로가기 버튼을 두고 **스토리 구간 선택**은 스크롤 영역 아래에 고정했습니다.
 
 ## 원본 프로젝트에 적용하기
+
+아래 절차는 **화면을 적용하기 전의 1.1.0 사본**에서 변경 과정을 재현할 때만 사용합니다.
 
 1. BinCut 1.1.0을 빌드한 원래 Android Studio 프로젝트를 준비하고 변경 사항을 저장합니다. 적용 대상은 `com.bincut.app.MainActivity`입니다.
 2. 이 저장소의 [android-ui](android-ui) 폴더에서 PowerShell을 엽니다. JDK 17 이상으로 아래 명령을 실행합니다. 예시 경로를 원래 프로젝트 폴더나 `MainActivity.java` 경로로 바꾸세요.
@@ -56,7 +70,7 @@ Android Studio에 포함된 Java를 쓰는 경우 아래 명령으로 실행할 
 3. [Merge.java](tools/lab/Merge.java)는 기존 DEX, 새 DEX, 출력 DEX 경로를 차례로 받아 화면 코드만 연결합니다. 사용한 의존성은 dexlib2 2.5.2, Guava 27.1-android, jsr305 3.0.2입니다.
 4. [Repack.java](tools/lab/Repack.java)는 원본 APK, 병합 DEX, 출력 APK 경로를 받아 앱 이름과 패키지 식별자를 분리한 미서명 APK를 만듭니다. Android Build Tools 35에서 `zipalign -P 16 4`를 적용하고 별도 키로 서명했습니다.
 
-패키지 정보와 파일 해시를 확인했습니다. 실기기에서의 실행과 원본 Android Studio 프로젝트에 적용한 뒤의 빌드는 아직 확인하지 못했습니다.
+Lab 패키지 정보와 파일 해시를 확인했습니다. 이후 1.1.1 작업에서 원본 Android 프로젝트에 화면을 적용하고 Gradle 빌드와 APK 서명 검증을 마쳤습니다. 실기기 실행은 아직 확인하지 못했습니다.
 
 | 파일 | SHA-256 |
 | --- | --- |

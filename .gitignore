@@ -9,7 +9,27 @@
 *.class
 *.dex
 *.before-bincut-*.bak
-/.gradle/
+**/.gradle/
+**/.idea/
+**/.kotlin/
+**/.android/
+**/.cxx/
+*.iml
+*.log
+*.bak
+*.pdb
+*.exe
+*.dll
+*.mp4
+*.mov
+*.pcm
+*.srt
+*.webm
+*.mkv
+*.pfx
+.vs/
+Thumbs.db
+.DS_Store
 **/build/
 
 # Machine-specific configuration and signing material
