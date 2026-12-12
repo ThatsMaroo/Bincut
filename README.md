@@ -34,3 +34,17 @@ git clone --single-branch --branch main https://github.com/ThatsMaroo/Bincut.git
 | [ui/v2](ui/v2) · [archive/windows](archive/windows) | 이전 화면 시안과 초기 Python·C# 편집기 |
 
 실행 파일은 [downloads 브랜치](https://github.com/ThatsMaroo/Bincut/tree/downloads)에 모았습니다. 서명 키, 개인별 SDK 설정, 편집에 사용한 영상은 소스에 포함하지 않습니다.
+
+## Android 자동 업데이트
+
+[빌드 결과](https://github.com/ThatsMaroo/Bincut/actions/workflows/bincut.yml)에서 검사와 배포 성공 여부를 확인하세요. main의 android 폴더나 빌드 설정이 변경되면 Gradle 빌드, 단위 테스트 작업, Lint를 실행합니다. PR에서는 검사만 합니다. 실행 번호에 따라 1.1.x와 버전 코드가 증가하므로 번호가 건너뛸 수 있습니다.
+
+첫 배포에 성공하면 [설치 파일 목록](https://github.com/ThatsMaroo/Bincut/tree/downloads)에 BinCut-latest.apk, SHA-256 파일과 Android-history.txt가 생깁니다. 이후 [최신 APK](https://github.com/ThatsMaroo/Bincut/raw/refs/heads/downloads/BinCut-latest.apk) 주소는 고정됩니다. 실패하면 이전 파일을 유지합니다. temporary-test-only는 임시 키를 사용하므로 업데이트용으로 설치하지 마세요.
+
+### 기존 개발 키를 한 번 등록하기
+
+1. 1.1.1을 만든 Windows PC에서 기본 Android 디버그 키를 사용했을 때만 [등록 도우미](tools/BinCut-Key.cmd)를 내려받습니다. 클립보드 기록과 동기화를 끄고 실행한 다음 Y를 누릅니다.
+2. 열린 GitHub 저장소의 Actions secret 등록 화면에서 Name에 `BINCUT_DEBUG_KEYSTORE_BASE64`, Secret에 Ctrl+V를 입력하고 Add secret을 누릅니다. 키는 채팅이나 저장소에 올리지 마세요.
+3. 도우미 창에서 Enter를 눌러 클립보드를 지운 다음 Actions에서 Run workflow → main → Run workflow를 누릅니다. 기본 키가 다르거나 없으면 원래 키를 찾아야 합니다. 기존 앱은 삭제하지 마세요.
+
+이 과정은 개발용 APK에만 사용합니다. main에 반영하는 코드와 워크플로 변경은 키에 접근할 수 있으므로 신뢰할 수 있는 변경만 병합하세요.
