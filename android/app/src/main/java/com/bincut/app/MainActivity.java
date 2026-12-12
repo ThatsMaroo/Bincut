@@ -365,6 +365,8 @@ public final class MainActivity extends Activity {
         else showTab(tabHistory.isEmpty() ? TAB_HOME : tabHistory.removeLast());
     }
 
+    // API 33+ uses updateSystemBack and OnBackInvokedDispatcher. Keep the legacy callback for API 29-32.
+    @android.annotation.SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed() { navigateBack(); }
 
     private void updateBottomNavigation() {
@@ -1547,8 +1549,7 @@ public final class MainActivity extends Activity {
         Uri picked = data.getData();
         boolean permissionPersisted = false;
         try {
-            int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-            getContentResolver().takePersistableUriPermission(picked, flags);
+            getContentResolver().takePersistableUriPermission(picked, Intent.FLAG_GRANT_READ_URI_PERMISSION);
             permissionPersisted = true;
         } catch (Exception ignored) {
             // Some document providers grant only temporary access; the current editing session can still use it.
@@ -3276,7 +3277,7 @@ public final class MainActivity extends Activity {
             t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,sp); t.setTextColor(color);
             t.setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, strong ? 700 : 400, false));
             t.setIncludeFontPadding(true); t.setGravity(Gravity.CENTER_VERTICAL);
-            t.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_HIGH_QUALITY);
+            t.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_HIGH_QUALITY);
             return t;
         }
         private Button action(String text, boolean primary, Runnable fn) {
@@ -3380,7 +3381,7 @@ public final class MainActivity extends Activity {
         private String accessLabel() {
             if (!hasVideoLibraryPermission()) return "허용 안 함";
             if (android.os.Build.VERSION.SDK_INT>=34 &&
-                checkSelfPermission("android.permission.READ_MEDIA_VIDEO")!=0) return "선택한 동영상";
+                checkSelfPermission("android.permission.READ_MEDIA_VIDEO") != PackageManager.PERMISSION_GRANTED) return "선택한 동영상";
             return "모든 동영상";
         }
         private void returnFromAccess() {
@@ -3406,7 +3407,7 @@ public final class MainActivity extends Activity {
         private void manageAccess() {
             if (!hasVideoLibraryPermission() && !prefs.getBoolean("asked",false)) { askAccess(); return; }
             if (android.os.Build.VERSION.SDK_INT>=34 && hasVideoLibraryPermission() &&
-                    checkSelfPermission("android.permission.READ_MEDIA_VIDEO")!=0) {
+                    checkSelfPermission("android.permission.READ_MEDIA_VIDEO") != PackageManager.PERMISSION_GRANTED) {
                 new android.app.AlertDialog.Builder(a).setTitle("동영상 접근")
                     .setItems(new String[]{"동영상 다시 선택","앱 권한 설정"},(dialog,index)->{
                         if(index==0) askAccess(); else appDetails();
@@ -3492,7 +3493,7 @@ public final class MainActivity extends Activity {
                     gap(top,16); top.addView(action("동영상 접근 설정",true,this::manageAccess),lp(F,W));
                     return scroll(top);
                 }
-                if(android.os.Build.VERSION.SDK_INT>=34 && checkSelfPermission("android.permission.READ_MEDIA_VIDEO")!=0) {
+                if(android.os.Build.VERSION.SDK_INT>=34 && checkSelfPermission("android.permission.READ_MEDIA_VIDEO") != PackageManager.PERMISSION_GRANTED) {
                     top.addView(menu("gallery","선택한 동영상만 표시","변경",this::manageAccess),lp(F,W));
                 }
             }
