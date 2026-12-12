@@ -1886,56 +1886,11 @@ public final class MainActivity extends Activity {
 
     private List<Cut> chooseCuts(AudioAnalysis analysis, int duration, int length, int count,
                                  boolean scoreSound, boolean prioritizeVoice) {
-        int maxStart = Math.max(0, duration - length);
-        List<Cut> candidates = new ArrayList<>();
-        int stride = Math.max(2, length / 4);
-        double strongestVoiceActivity = 0.0;
-        for (double activity : analysis.voiceActivity) strongestVoiceActivity = Math.max(strongestVoiceActivity, activity);
-        boolean scoreVoice = prioritizeVoice && strongestVoiceActivity >= 0.015;
-        for (int start = 0; start <= maxStart; start += stride) {
-            double soundSum = 0.0;
-            double soundPeak = 0.0;
-            double voiceSum = 0.0;
-            double voicePeak = 0.0;
-            int samples = 0;
-            if ((scoreSound || scoreVoice) && !analysis.loudness.isEmpty()) {
-                for (int second = start; second < Math.min(duration, start + length); second++) {
-                    int position = Math.min(second, analysis.loudness.size() - 1);
-                    double sound = analysis.loudness.get(position);
-                    double voice = position < analysis.voiceActivity.size() ? analysis.voiceActivity.get(position) : 0.0;
-                    soundSum += sound;
-                    soundPeak = Math.max(soundPeak, sound);
-                    voiceSum += voice;
-                    voicePeak = Math.max(voicePeak, voice);
-                    samples++;
-                }
-            }
-            double soundScore = samples == 0 ? 0 : (soundSum / samples) * 0.75 + soundPeak * 0.25;
-            double voiceScore = samples == 0 ? 0 : (voiceSum / samples) * 0.8 + voicePeak * 0.2;
-            double score = scoreVoice ? voiceScore : (scoreSound ? soundScore : 0.0);
-            candidates.add(new Cut(start, Math.min(length, duration - start), score));
-        }
-        if (candidates.isEmpty()) candidates.add(new Cut(0, Math.min(length, duration), 0));
-        candidates.sort(Comparator.comparingDouble((Cut cut) -> cut.score).reversed().thenComparingInt(cut -> cut.startSeconds));
-
         List<Cut> selected = new ArrayList<>();
-        int desired = Math.min(count, candidates.size());
-        for (int separation : new int[]{length + 12, length + 4, length}) {
-            for (Cut candidate : candidates) {
-                boolean separated = true;
-                for (Cut picked : selected) {
-                    if (Math.abs(candidate.startSeconds - picked.startSeconds) < separation) {
-                        separated = false;
-                        break;
-                    }
-                }
-                if (separated) selected.add(candidate);
-                if (selected.size() >= desired) break;
-            }
-            if (selected.size() >= desired) break;
+        for (HighlightRanker.Pick pick : HighlightRanker.rank(analysis.loudness, analysis.voiceActivity,
+                duration, length, count, scoreSound, prioritizeVoice)) {
+            selected.add(new Cut(pick.start, Math.min(length, duration - pick.start), pick.score));
         }
-        if (selected.isEmpty()) selected.add(candidates.get(0));
-        selected.sort(Comparator.comparingDouble((Cut cut) -> cut.score).reversed());
         return selected;
     }
 
