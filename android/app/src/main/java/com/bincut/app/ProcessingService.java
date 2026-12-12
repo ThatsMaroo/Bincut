@@ -93,7 +93,9 @@ public final class ProcessingService extends Service {
             foreground = false;
             stopForeground(STOP_FOREGROUND_DETACH);
             NotificationManager manager = getSystemService(NotificationManager.class);
-            if (manager != null) manager.notify(NOTIFICATION_ID, buildNotification());
+            if (manager != null && (Build.VERSION.SDK_INT < 33 ||
+                    checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+                    android.content.pm.PackageManager.PERMISSION_GRANTED)) manager.notify(NOTIFICATION_ID, buildNotification());
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                 NotificationManager delayedManager = getSystemService(NotificationManager.class);
                 if (delayedManager != null) delayedManager.cancel(NOTIFICATION_ID);
@@ -113,11 +115,14 @@ public final class ProcessingService extends Service {
             foreground = true;
         } else {
             NotificationManager manager = getSystemService(NotificationManager.class);
-            if (manager != null) manager.notify(NOTIFICATION_ID, notification);
+            if (manager != null && (Build.VERSION.SDK_INT < 33 ||
+                    checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+                    android.content.pm.PackageManager.PERMISSION_GRANTED)) manager.notify(NOTIFICATION_ID, notification);
         }
         return START_NOT_STICKY;
     }
 
+    @androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
     private Notification buildNotification() {
         Intent openApp = new Intent(this, MainActivity.class)
                 .setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
