@@ -32,6 +32,7 @@ jobs:
           for attempt in 1 2; do
             gradle :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --stacktrace --continue 2>&1 | tee build.log && break
             if [[ $attempt == 2 ]] || ! grep -Eqi 'timed out|connection reset|HTTP.*(429|503)|temporary failure' build.log; then
+              grep ': Error:' app/build/reports/lint-results-debug.txt || true
               grep -Ei 'error:|failed for task|caused by:|what went wrong' build.log | head -20 >> "$GITHUB_STEP_SUMMARY" || true
               exit 1
             fi
