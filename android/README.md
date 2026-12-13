@@ -1,8 +1,14 @@
-# BinCut Android 1.1.1
+# BinCut Android 1.2.0
 
-[설치 파일 받기](https://github.com/ThatsMaroo/Bincut/raw/refs/heads/downloads/BinCut-Android-1.1.1-arm64.apk) · [작업 기록](https://github.com/ThatsMaroo/Bincut/blob/main/HANDOFF.md)
+[작업 기록](https://github.com/ThatsMaroo/Bincut/blob/main/HANDOFF.md)
 
-Android 10 이상 ARM64 기기용 개발 빌드입니다. 앱 ID는 `com.bincut.app`이고 버전 코드는 3입니다. 1.1.0과 같은 디버그 키로 서명한 배포 파일입니다. Lab 앱은 별도 패키지로 설치됩니다.
+Android 10 이상 ARM64 기기용 개발 빌드입니다. 앱 ID는 `com.bincut.app`이고 버전 코드는 4입니다.
+
+## 롱폼 정리
+
+게임 대기 화면처럼 캐릭터나 배경이 조금씩 움직일 때는 [작은 움직임 허용]을 켜세요. 배경음이 계속 들리면 [소리가 작은 구간만 정리]를 끄고 대사가 포함된 구간은 목록에서 체크를 해제하세요.
+
+영상을 선택한 후 **편집 → 롱폼 정리 → 정지 구간 찾기**를 누릅니다. 최소 정지 시간은 3~120초, 기본값은 5초입니다. 각 후보의 앞뒤 1초씩은 남깁니다. 기본 설정은 소리 크기를 기준으로 대화를 보호하며 배경 음악도 감지합니다. 남길 구간은 체크를 해제합니다. 저장하면 원본 화면 비율의 MP4 한 편이 작품 탭에 추가됩니다.
 
 ## 편집하기
 

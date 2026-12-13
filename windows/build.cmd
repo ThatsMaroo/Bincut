@@ -13,7 +13,7 @@ if not defined ICON (
     popd
     exit /b 1
 )
-"%CSC%" /nologo /codepage:65001 /target:winexe /platform:x64 /optimize+ /out:BinCut.exe /win32icon:"%ICON%" /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Core.dll BinCut.cs
+"%CSC%" /nologo /codepage:65001 /target:winexe /platform:x64 /optimize+ /out:BinCut.exe /win32icon:"%ICON%" /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Core.dll BinCut.cs LongForm.cs
 set "RESULT=%ERRORLEVEL%"
 if "%RESULT%"=="0" echo Built BinCut.exe
 popd

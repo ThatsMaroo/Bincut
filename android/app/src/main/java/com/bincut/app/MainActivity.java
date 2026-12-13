@@ -1580,6 +1580,206 @@ public final class MainActivity extends Activity {
         if (selectedThumbnail != null && !selectedThumbnail.isRecycled()) thumbnailView.setImageBitmap(selectedThumbnail);
     }
 
+    private void longOptions() {
+        if (isRunning) return;
+        if (sourceUri == null) { chooseVideo(); return; }
+        if (sourceDurationSeconds < 3) {
+            Toast.makeText(this, "영상 길이를 확인해 주세요.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(22), dp(8), dp(22), dp(8));
+        TextView note = new TextView(this);
+        note.setText("정지 상태가 몇 초 이상일 때 정리할까요?\n앞뒤로 1초씩 남기고 원본 비율로 저장합니다.");
+        panel.addView(note);
+        android.widget.NumberPicker picker = new android.widget.NumberPicker(this);
+        picker.setMinValue(3);
+        picker.setMaxValue(120);
+        picker.setValue(5);
+        picker.setWrapSelectorWheel(false);
+        panel.addView(picker);
+        android.widget.CheckBox quiet = new android.widget.CheckBox(this);
+        quiet.setText("소리가 작은 구간만 정리 (대화 보호)");
+        quiet.setChecked(true);
+        panel.addView(quiet);
+        android.widget.CheckBox idle = new android.widget.CheckBox(this);
+        idle.setText("작은 움직임 허용 (게임 대기 화면)");
+        panel.addView(idle);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(panel);
+        new android.app.AlertDialog.Builder(this).setTitle("롱폼 정리").setView(scroll)
+                .setPositiveButton("정지 구간 찾기", (dialog, which) -> {
+                    picker.clearFocus();
+                    scanLongForm(picker.getValue(), quiet.isChecked(), idle.isChecked());
+                }).setNegativeButton("취소", null).show();
+    }
+
+    private void scanLongForm(int minimum, boolean quietOnly, boolean idle) {
+        if (isRunning || sourceUri == null) return;
+        final Uri input = sourceUri;
+        final int seconds = sourceDurationSeconds;
+        processingStage = "롱폼 분석";
+        isRunning = true;
+        exportedVideos.clear();
+        exportedSubtitles.clear();
+        statusView.setText("롱폼 분석 준비 중…");
+        progressBar.setVisibility(View.VISIBLE);
+        progressBar.setIndeterminate(true);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        ProcessingService.start(this, processingStage);
+        worker.execute(() -> {
+            MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+            try {
+                retriever.setDataSource(this, input);
+                boolean audio = "yes".equals(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO));
+                AudioAnalysis levels = null;
+                if (audio && quietOnly) {
+                    postStatus("롱폼 소리 분석 중…");
+                    levels = analyzeAudio(input, seconds, null);
+                }
+                List<Cut> candidates = new ArrayList<>();
+                int begin = 0;
+                int[] previous = null;
+                int[] anchor = null;
+                int lastPercent = -1;
+                for (int t = 0; t < seconds; t++) {
+                    if (isDestroyed() || isFinishing()) { mainHandler.post(this::finishCancelled); return; }
+                    Bitmap frame = retriever.getScaledFrameAtTime(t * 1000000L,
+                            MediaMetadataRetriever.OPTION_CLOSEST, 96, 96);
+                    if (frame == null) throw new IllegalStateException("화면을 읽지 못했습니다. " + formatDuration(t));
+                    int[] pixels = new int[frame.getWidth() * frame.getHeight()];
+                    frame.getPixels(pixels, 0, frame.getWidth(), 0, 0, frame.getWidth(), frame.getHeight());
+                    frame.recycle();
+                    boolean audible = levels != null && levels.loudness.get(t) > 0.005;
+                    if (anchor == null) anchor = pixels;
+                    boolean moved = previous != null &&
+                            (frameChanged(previous, pixels, idle ? 6 : 1.7, idle ? 0.10 : 0.025) ||
+                             frameChanged(anchor, pixels, idle ? 10 : 4, idle ? 0.16 : 0.06));
+                    if (audible || moved) {
+                        if (t - begin >= minimum) candidates.add(new Cut(begin + 1, t - begin - 2, 0));
+                        begin = audible ? t + 1 : t;
+                        anchor = audible ? null : pixels;
+                    }
+                    if (idle && !audible && (t - begin) % 8 == 0) anchor = pixels;
+                    previous = pixels;
+                    int percent = (int) (100L * (t + 1) / seconds);
+                    if (lastPercent != percent) {
+                        reportStage("정지 화면 분석 중  ·  " + percent + "%", percent);
+                        lastPercent = percent;
+                    }
+                }
+                if (seconds - begin >= minimum) candidates.add(new Cut(begin + 1, seconds - begin - 2, 0));
+                mainHandler.post(() -> reviewLongForm(input, candidates, audio));
+            } catch (Exception e) {
+                mainHandler.post(() -> finishWithError(readableError(e)));
+            } finally {
+                try { retriever.release(); } catch (Exception ignored) { }
+            }
+        });
+    }
+
+    private static boolean frameChanged(int[] previous, int[] current, double mean, double fraction) {
+        if (previous.length != current.length) return true;
+        long total = 0;
+        int changed = 0;
+        for (int i = 0; i < current.length; i++) {
+            int p = previous[i], c = current[i];
+            int delta = (Math.abs(Color.red(p)-Color.red(c)) + 2*Math.abs(Color.green(p)-Color.green(c))
+                    + Math.abs(Color.blue(p)-Color.blue(c))) / 4;
+            total += delta;
+            if (delta > 12) changed++;
+        }
+        return total > current.length * mean || changed > current.length * fraction;
+    }
+
+    private void reviewLongForm(Uri input, List<Cut> candidates, boolean audio) {
+        if (activityDestroyed || isFinishing()) { finishCancelled(); return; }
+        if (candidates.isEmpty()) {
+            finishCancelled();
+            statusView.setText("조건에 맞는 정지 구간이 없습니다.");
+            outputSummaryView.setText("");
+            return;
+        }
+        progressBar.setVisibility(View.GONE);
+        statusView.setText("제외할 정지 구간을 선택하세요.");
+        ProcessingService.update(this, "롱폼 구간 확인 대기 중", 100);
+        String[] labels = new String[candidates.size()];
+        boolean[] checked = new boolean[candidates.size()];
+        for (int i = 0; i < labels.length; i++) {
+            Cut cut = candidates.get(i);
+            checked[i] = true;
+            labels[i] = formatDuration(cut.startSeconds) + " – " +
+                    formatDuration(cut.startSeconds + cut.durationSeconds) + "  ·  " + cut.durationSeconds + "초";
+        }
+        new android.app.AlertDialog.Builder(this).setTitle("체크한 구간만 삭제")
+                .setMultiChoiceItems(labels, checked, (dialog, index, selected) -> checked[index] = selected)
+                .setNegativeButton("취소", (dialog, which) -> finishCancelled())
+                .setOnCancelListener(dialog -> finishCancelled())
+                .setPositiveButton("선택 구간 빼고 저장", (dialog, which) -> {
+                    List<Cut> cuts = new ArrayList<>();
+                    for (int i = 0; i < checked.length; i++) if (checked[i]) cuts.add(candidates.get(i));
+                    if (cuts.isEmpty()) { finishCancelled(); return; }
+                    exportLongForm(input, cuts, audio);
+                }).show();
+    }
+
+    private void exportLongForm(Uri input, List<Cut> cuts, boolean audio) {
+        processingStage = "롱폼 저장";
+        statusView.setText("롱폼 저장 중…");
+        progressBar.setVisibility(View.VISIBLE);
+        progressBar.setIndeterminate(true);
+        renderStartedElapsedMs = SystemClock.elapsedRealtime();
+        File output = new File(getCacheDir(), "bincut_long_" + System.currentTimeMillis() + ".mp4");
+        try {
+            List<EditedMediaItem> items = new ArrayList<>();
+            long start = 0;
+            int removed = 0;
+            for (int i = 0; i <= cuts.size(); i++) {
+                MediaItem.ClippingConfiguration.Builder clip = new MediaItem.ClippingConfiguration.Builder()
+                        .setStartPositionMs(start);
+                if (i < cuts.size()) {
+                    Cut cut = cuts.get(i);
+                    clip.setEndPositionMs(cut.startSeconds * 1000L);
+                    start = (cut.startSeconds + cut.durationSeconds) * 1000L;
+                    removed += cut.durationSeconds;
+                }
+                MediaItem part = new MediaItem.Builder().setUri(input).setClippingConfiguration(clip.build()).build();
+                items.add(new EditedMediaItem.Builder(part).build());
+            }
+            final String result = "롱폼 1편 저장 완료 · " + removed + "초 단축";
+            Composition composition = new Composition.Builder(audio ?
+                    EditedMediaItemSequence.withAudioAndVideoFrom(items) :
+                    EditedMediaItemSequence.withVideoFrom(items)).build();
+            Transformer transformer = new Transformer.Builder(this).setVideoMimeType(MimeTypes.VIDEO_H264)
+                    .setAudioMimeType(MimeTypes.AUDIO_AAC).addListener(new Transformer.Listener() {
+                        @Override public void onCompleted(Composition composition, ExportResult exportResult) {
+                            worker.execute(() -> {
+                                try {
+                                    Uri saved = publishVideo(output, "BinCut_Long_" + System.currentTimeMillis() + ".mp4");
+                                    mainHandler.post(() -> {
+                                        exportedVideos.add(saved);
+                                        completeRun(result);
+                                    });
+                                } catch (Exception e) {
+                                    output.delete();
+                                    mainHandler.post(() -> finishWithError(readableError(e)));
+                                }
+                            });
+                        }
+                        @Override public void onError(Composition composition, ExportResult exportResult, ExportException e) {
+                            output.delete();
+                            finishWithError(readableError(e));
+                        }
+                    }).build();
+            transformer.start(composition, output.getAbsolutePath());
+            pollTransformerProgress(transformer, -1, 1);
+        } catch (Exception e) {
+            output.delete();
+            finishWithError(readableError(e));
+        }
+    }
+
     private void startEditing() {
         if (isRunning) return;
         if (sourceUri == null) {
@@ -1982,11 +2182,12 @@ public final class MainActivity extends Activity {
         }
         if (state == Transformer.PROGRESS_STATE_AVAILABLE) {
             int clipPercent = Math.max(0, Math.min(100, holder.progress));
-            int overallProgress = index * 100 + clipPercent;
+            int overallProgress = Math.max(0, index) * 100 + clipPercent;
             progressBar.setIndeterminate(false);
             progressBar.setMax(total * 100);
             progressBar.setProgress(overallProgress);
             String message = "숏폼 렌더링 중  ·  " + (index + 1) + "/" + total + "  ·  " + clipPercent + "%";
+            if (index < 0) message = "롱폼 저장 중  ·  " + clipPercent + "%";
             double completed = overallProgress / (double) (total * 100);
             long elapsed = Math.max(0, SystemClock.elapsedRealtime() - renderStartedElapsedMs);
             if (completed > 0.03 && elapsed > 3000) {
@@ -2434,7 +2635,7 @@ public final class MainActivity extends Activity {
         editButton.setEnabled(true);
         progressBar.setVisibility(View.GONE);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        ProcessingService.finish(this, "편집 완료 · 숏폼 " + exportedVideos.size() + "편 저장");
+        ProcessingService.finish(this, "편집 완료 · 영상 " + exportedVideos.size() + "편 저장");
         processingStage = "완료";
         statusView.setText(message);
         String where = "갤러리 > Movies > BinCut";
@@ -3435,7 +3636,7 @@ public final class MainActivity extends Activity {
             if (id==0) backBar.addView(brand(),fill());
             else {
                 backBar.addView(iconButton("back","뒤로가기",()->navigateBack()),lp(d(48),W));
-                TextView title=type(new String[]{"","갤러리","숏폼 편집","내 작품","더보기"}[id],22,INK,true);
+                TextView title=type(new String[]{"","갤러리","동영상 편집","내 작품","더보기"}[id],22,INK,true);
                 title.setAccessibilityHeading(true); backBar.addView(title,fill());
             }
             if (id==1 || id==3) backBar.addView(iconButton("refresh","새로고침",()->show(id)),lp(d(48),W));
@@ -3704,7 +3905,9 @@ public final class MainActivity extends Activity {
             sourceStrip.addView(iconButton("change","동영상 변경",()->{
                 if(!isRunning)chooseVideo(); else hint("편집이 끝나면 영상을 변경할 수 있어요.");
             }),lp(d(48),W)); page.addView(sourceStrip,lp(F,W));
-            heading(page,"클립");
+            gap(page,12);
+            page.addView(action("롱폼 정리  ·  정지 구간 찾기",false,MainActivity.this::longOptions),lp(F,W));
+            heading(page,"숏폼 설정");
             LinearLayout basic=group(page);
             durationValueView=setting(basic,"길이",formatClipLength(clipLengthSeconds)+"  ▾",()->showDurationPicker());
             rule(basic);

@@ -2,10 +2,11 @@
 
 ## 현재 개발 기준
 
-**2026년 12월 11일 통합본**은 [android](android) 폴더를 Android Studio에서 바로 열어 작업합니다. 1.1.0 원본에 이 저장소의 다섯 탭 화면을 적용해 1.1.1로 빌드했습니다. 화면 적용 도구를 다시 실행할 필요가 없습니다. Windows 프로젝트는 [windows](windows)에 있습니다.
+**2026년 12월 13일 · 1.2.0** [Android](android)와 [Windows](windows)에 롱폼 정리를 추가했습니다. Android Studio에서는 android 폴더를 엽니다. Windows 빌드에는 LongForm.cs가 필요합니다.
 
 | 버전 | 보관한 자료 |
 | --- | --- |
+| 1.2.0 | 롱폼 정리, 정지 화면 감지와 구간 선택, 음량 보호 옵션 |
 | [Android 1.0.0](https://github.com/ThatsMaroo/Bincut/tree/b179de438d9055d2b1fa5428400bb01bcb09f81c/android) | 초기 Android 프로젝트와 [Windows 초기 편집기](archive/windows) |
 | [Android 1.1.0](https://github.com/ThatsMaroo/Bincut/tree/6b29c132cda0b62ef86f785ead2b59ba8788f5fc/android) | Lab 화면을 적용하기 전의 원본 프로젝트와 Windows x64 소스 |
 | Android 1.1.1 | 원본 편집 엔진과 Lab 화면을 결합했습니다. 앱 ID는 `com.bincut.app`, 버전 코드는 3입니다. 설치 파일의 DEX와 네이티브 라이브러리를 압축했습니다. |

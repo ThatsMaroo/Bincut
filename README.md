@@ -1,15 +1,21 @@
 # BinCut
 
-긴 영상에서 하이라이트를 골라 세로 숏폼으로 저장합니다. 영상 분석과 편집은 휴대폰이나 PC에서 처리합니다.
+긴 영상에서 하이라이트를 골라 숏폼을 만들거나, 멈춘 화면을 잘라 롱폼으로 저장합니다. 영상 분석과 편집은 휴대폰이나 PC에서 처리합니다.
 
 ## 다운로드
 
 | 기기 | 파일 | 설치와 실행 |
 | --- | --- | --- |
-| Android 10 이상 · ARM64 | **[BinCut 1.1.1 APK](https://github.com/ThatsMaroo/Bincut/raw/refs/heads/downloads/BinCut-Android-1.1.1-arm64.apk)** | APK를 열어 설치합니다. 기존 1.1.0과 앱 ID와 서명이 같은 개발용 빌드입니다. |
-| Windows 10·11 · x64 | **[BinCut Windows ZIP](https://github.com/ThatsMaroo/Bincut/raw/refs/heads/downloads/BinCut-Windows-x64.zip)** | 폴더에 모두 풀고 `BinCut.exe`를 실행합니다. .NET Framework 4.8이 필요합니다. |
+| Android 10 이상 · ARM64 | **[BinCut 1.2.0 APK](https://github.com/ThatsMaroo/Bincut/raw/refs/heads/downloads/BinCut-1.2.0-arm64.apk)** | APK를 열어 설치합니다. 기존 1.1.0과 앱 ID와 서명이 같은 개발용 빌드입니다. |
+| Windows 10·11 · x64 | **[BinCut 1.2.0 Windows ZIP](https://github.com/ThatsMaroo/Bincut/raw/refs/heads/downloads/BinCut-1.2.0-Windows-x64.zip)** | 폴더에 모두 풀고 `BinCut.exe`를 실행합니다. .NET Framework 4.8이 필요합니다. |
 
-[Android 프로젝트 ZIP](https://github.com/ThatsMaroo/Bincut/raw/refs/heads/downloads/BinCut-Android-1.1.1-source.zip) · [모든 소스 받기](https://github.com/ThatsMaroo/Bincut/archive/refs/heads/main.zip) · [이전 버전과 SHA-256](https://github.com/ThatsMaroo/Bincut/tree/downloads)
+[1.2.0 Android + Windows 소스 ZIP](https://github.com/ThatsMaroo/Bincut/raw/refs/heads/downloads/BinCut-1.2.0-source.zip) · [모든 소스 받기](https://github.com/ThatsMaroo/Bincut/archive/refs/heads/main.zip) · [이전 버전과 SHA-256](https://github.com/ThatsMaroo/Bincut/tree/downloads)
+
+## 롱폼 정리 · Android와 Windows
+
+1. 영상을 선택하고 **롱폼 정리**에서 정지 시간을 정합니다. 기본은 5초이며 3~120초까지 조절할 수 있습니다.
+2. 대화가 담긴 장면을 보호하려면 **소리가 작은 구간만 정리**를 켜 두세요. 음량 기준이므로 조용한 대사는 후보에 포함될 수 있습니다. 게임 대기 화면처럼 일부만 움직이면 **작은 움직임 허용**을 사용하세요.
+3. 분석 결과에서 잘라낼 구간만 체크하고 저장합니다. 정지 구간 양쪽에 1초씩 남기고 원본 화면 비율의 MP4를 새로 만듭니다.
 
 ## Android에서 첫 영상 만들기
 
@@ -17,7 +23,7 @@
 2. 편집에서 길이와 개수를 정합니다. 자동 자막을 켜면 음성 언어와 자막 언어를 고를 수 있습니다.
 3. **스토리 구간 선택**에서 후보를 미리 보고 시작과 끝을 조정합니다. **선택 구간 렌더링**을 누르면 작품 탭에서 완성본을 볼 수 있습니다.
 
-1.1.1은 원본 편집 엔진에 Lab에서 작업한 다섯 탭 화면을 적용한 버전입니다. [기존 Lab 1.1.0](https://github.com/ThatsMaroo/Bincut/releases/tag/v1.1.0-lab.1)은 별도 설치용 앱입니다. 1.1.1의 빌드와 서명은 확인했으며 실기기 편집은 아직 검증하지 않았습니다.
+1.2.0 APK 빌드와 서명을 확인했습니다. Android 실기기 편집은 아직 확인하지 못했습니다.
 
 ## 다른 PC에서 개발 이어가기
 

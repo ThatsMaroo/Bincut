@@ -21,7 +21,7 @@ namespace ThatsMarooAutoEditor
         public double Score;
     }
 
-    internal sealed class EditorForm : Form
+    internal sealed partial class EditorForm : Form
     {
         private const int SampleRate = 8000;
         private const string BundledFfmpeg = @"C:\Program Files\Live2D Cubism 5.3\tools\ffmpeg\ffmpeg.exe";
@@ -90,14 +90,14 @@ namespace ThatsMarooAutoEditor
             header.Controls.Add(title);
 
             Label intro = new Label();
-            intro.Text = "영상 하나를 고르면 원하는 길이의 숏폼을 PC에서 바로 만들어 줍니다.";
+            intro.Text = "숏폼 하이라이트를 만들거나 롱폼에서 멈춘 구간을 정리하세요.";
             intro.ForeColor = Color.FromArgb(166, 174, 177);
             intro.Location = new Point(29, 79);
             intro.Size = new Size(600, 24);
             header.Controls.Add(intro);
 
             Label badge = new Label();
-            badge.Text = "VOICE + HIGHLIGHTS";
+            badge.Text = "SHORTS  /  LONG FORM";
             badge.Font = new Font("Segoe UI", 8F, FontStyle.Bold);
             badge.ForeColor = Color.FromArgb(147, 202, 55);
             badge.BackColor = Color.FromArgb(35, 44, 25);
@@ -121,7 +121,7 @@ namespace ThatsMarooAutoEditor
             AddPathRow(fileCard, "저장 위치", outputBox, "폴더 선택", 96, BrowseOutput);
             outputBox.Text = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "BinCut");
 
-            Panel settings = CreateCard("02   자동 편집 설정", 22, 300, 816, 174);
+            Panel settings = CreateCard("02   숏폼 설정", 22, 300, 816, 174);
             Label countLabel = MakeLabel("숏폼 개수", 22, 48, 80, 25);
             settings.Controls.Add(countLabel);
             StyleNumeric(countBox, 22, 76, 80, 38);
@@ -172,7 +172,7 @@ namespace ThatsMarooAutoEditor
             format.Size = new Size(325, 28);
             settings.Controls.Add(format);
 
-            startButton.Text = "자동 편집 시작";
+            startButton.Text = "숏폼 만들기";
             startButton.Font = new Font("Malgun Gothic", 11F, FontStyle.Bold);
             startButton.BackColor = Color.FromArgb(118, 185, 0);
             startButton.ForeColor = Color.FromArgb(16, 19, 19);
@@ -184,10 +184,18 @@ namespace ThatsMarooAutoEditor
             startButton.Size = new Size(225, 48);
             startButton.Click += StartEditing;
             Controls.Add(startButton);
+            longButton.Text = "롱폼 정리";
+            longButton.SetBounds(259, 493, 158, 48);
+            longButton.Font = startButton.Font;
+            longButton.FlatStyle = FlatStyle.Flat;
+            longButton.ForeColor = Color.FromArgb(166, 221, 70);
+            longButton.Cursor = Cursors.Hand;
+            longButton.Click += StartEditing;
+            Controls.Add(longButton);
 
             statusLabel.Text = "FFmpeg 확인 중...";
-            statusLabel.Location = new Point(267, 493);
-            statusLabel.Size = new Size(570, 48);
+            statusLabel.Location = new Point(432, 493);
+            statusLabel.Size = new Size(399, 48);
             statusLabel.TextAlign = ContentAlignment.MiddleLeft;
             statusLabel.ForeColor = Color.FromArgb(190, 198, 201);
             Controls.Add(statusLabel);
@@ -388,6 +396,11 @@ namespace ThatsMarooAutoEditor
                 MessageBox.Show(this, "결과 저장 위치를 선택해 주세요.", "저장 위치", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
+            bool longForm = sender == longButton;
+            int minimum = 5;
+            bool quietOnly = true;
+            bool idle = false;
+            if (longForm && !LongOptions(out minimum, out quietOnly, out idle)) return;
             int count = Decimal.ToInt32(countBox.Value);
             int clipLength = Decimal.ToInt32(clipLengthBox.Value);
             bool speechFocus = speechModeBox.SelectedIndex == 1;
@@ -396,19 +409,24 @@ namespace ThatsMarooAutoEditor
             string watermark = watermarkBox.Text.Trim();
 
             string output = Path.Combine(root, Path.GetFileNameWithoutExtension(source) + "_편집결과_" + DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture));
-            try { Directory.CreateDirectory(output); }
+            try { if (!longForm) Directory.CreateDirectory(output); }
             catch (Exception ex)
             {
                 MessageBox.Show(this, ex.Message, "저장 위치", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
             busy = true;
+            longButton.Enabled = false;
             startButton.Enabled = false;
             progress.Style = ProgressBarStyle.Marquee;
             progress.MarqueeAnimationSpeed = 18;
             progress.Visible = true;
             statusLabel.Text = speechFocus ? "음성 구간 분석을 시작합니다..." : "음향 활동 분석을 시작합니다...";
-            Thread worker = new Thread(delegate() { ProcessVideo(source, output, count, prefix, watermark, clipLength, speechFocus); });
+            if (longForm) statusLabel.Text = "롱폼 분석 준비 중…";
+            Thread worker = new Thread(delegate() {
+                if (longForm) ProcessLong(source, output, minimum, quietOnly, idle);
+                else ProcessVideo(source, output, count, prefix, watermark, clipLength, speechFocus);
+            });
             worker.IsBackground = true;
             worker.Start();
         }
@@ -693,8 +711,9 @@ namespace ThatsMarooAutoEditor
             finally { stream.Close(); }
             process.WaitForExit();
             errorReader.Join();
+            int exitCode = process.ExitCode;
             process.Dispose();
-            if (result.Count == 0 && error.Length > 0) throw new InvalidOperationException("오디오를 분석하지 못했습니다.\n" + error);
+            if (exitCode != 0 || result.Count == 0) throw new InvalidOperationException("오디오를 분석하지 못했습니다.\n" + error);
             int expected = Math.Max(1, (int)Math.Ceiling(duration));
             while (result.Count < expected) result.Add(0);
             return result;
@@ -783,6 +802,7 @@ namespace ThatsMarooAutoEditor
 
         private void Complete(string output, int count)
         {
+            longButton.Enabled = true;
             busy = false;
             progress.Visible = false;
             startButton.Enabled = true;
@@ -793,6 +813,7 @@ namespace ThatsMarooAutoEditor
 
         private void Fail(string error)
         {
+            longButton.Enabled = true;
             busy = false;
             progress.Visible = false;
             startButton.Enabled = true;
