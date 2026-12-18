@@ -11,6 +11,12 @@ public class MainActivity extends android.app.Activity {
     private static final int REQUEST_VIDEO_PERMISSION=42;
     private class VideoItem { Uri uri; String name; int durationSeconds; long sizeBytes; }
     private class FeedItem { Uri uri; String title; boolean isVideo; }
+    private static final class AudioAnalysis { List<Double> loudness, voiceActivity; }
+    private static final class Cut {
+        int startSeconds, durationSeconds; double score;
+        Cut(int start, int duration, double score) {}
+    }
+    private static final class CutReviewChoice { Cut cut; TextView timing; }
     private List<FeedItem> localFeedItems;
     private List<Uri> exportedVideos, exportedSubtitles;
     private ArrayDeque<Integer> tabHistory;

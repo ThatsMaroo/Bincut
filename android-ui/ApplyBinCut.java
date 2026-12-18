@@ -14,8 +14,10 @@ import java.util.stream.Stream;
 /** Run with JDK 17+ from the directory containing BinCutUI.java.inc. */
 public class ApplyBinCut {
     static final Map<String,Integer> REPLACE = Map.of(
-        "buildScreen",0, "showTab",1, "refreshHomeFeed",0, "onRequestPermissionsResult",3);
-    static final Set<String> NEW = Set.of("onResume","onSaveInstanceState","onRestoreInstanceState");
+        "buildScreen",0, "showTab",1, "refreshHomeFeed",0, "onRequestPermissionsResult",3,
+        "chooseCuts",6, "updateCutChoiceLabel",1);
+    static final Set<String> NEW = Set.of("onResume","onPause","onSaveInstanceState","onRestoreInstanceState");
+    static final String LAB1_SHA256="20efc9290de568ca54e45ba7bd2cd8b0dd290725ceb6a253104a1df71f20b3fb";
     record Edit(int from,int to,String text) {}
     record Source(CompilationUnitTree unit,ClassTree activity,SourcePositions positions) {
         int begin(Tree t) { return Math.toIntExact(positions.getStartPosition(unit,t)); }
@@ -62,12 +64,29 @@ public class ApplyBinCut {
         String input=bom?original.substring(1):original;
         String nl=input.contains("\r\n")?"\r\n":"\n";
         String ui=Files.readString(Path.of("BinCutUI.java.inc"),StandardCharsets.UTF_8).replace("\r\n","\n").stripTrailing();
-        if(!ui.contains("private final class BinCutUI") || !ui.endsWith("// End BinCut UI"))
+        if(!ui.contains("// BinCut Lab 2.") || !ui.contains("private final class BinCutUI") || !ui.endsWith("// End BinCut UI"))
             throw new IllegalArgumentException("BinCutUI.java.inc 파일의 내용을 확인해 주세요.");
-        Source src=parse(input);
         var edits=new ArrayList<Edit>(); var seen=new HashSet<String>();
+        // Only remove an unchanged, previously distributed Lab 1 block.
+        int old=input.indexOf("// BinCut UI 2026-12-10.");
+        if(old>=0){
+            String marker="// End BinCut UI";
+            int tail=input.indexOf(marker,old);
+            if(tail<0)throw new IllegalArgumentException("이전 UI 코드 끝을 찾을 수 없습니다. 원본을 유지합니다.");
+            tail+=marker.length();
+            String block=input.substring(old,tail).replace("\r\n","\n").strip();
+            String digest=HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                .digest(block.getBytes(StandardCharsets.UTF_8)));
+            if(!digest.equals(LAB1_SHA256))
+                throw new IllegalArgumentException("이전 UI에 수정 사항이 있습니다. 덮어쓰지 않았습니다. 수동으로 병합해 주세요.");
+            input=input.substring(0,old)+input.substring(tail);
+            seen.addAll(Set.of("buildScreen","showTab","refreshHomeFeed","onRequestPermissionsResult"));
+        }
+        Source src=parse(input);
         var fields=new HashSet<String>();var methods=new HashSet<String>();
+        var engineTypes=new TreeSet<>(List.of("AudioAnalysis","Cut","CutReviewChoice"));
         for(Tree t:src.activity.getMembers()) {
+            if(t instanceof ClassTree c)engineTypes.remove(c.getSimpleName().toString());
             if(t instanceof ClassTree c && c.getSimpleName().contentEquals("BinCutUI"))
                 throw new IllegalArgumentException("이미 UI가 적용되어 있습니다. 원본을 유지합니다.");
             if(t instanceof VariableTree v) fields.add(v.getName().toString());
@@ -79,14 +98,17 @@ public class ApplyBinCut {
                 edits.add(new Edit(src.begin(t),src.end(t),""));
             }
         }
+        if(!engineTypes.isEmpty())throw new IllegalArgumentException("구간 추천에 필요한 클래스가 없습니다. "+engineTypes);
         if(!seen.equals(REPLACE.keySet()))throw new IllegalArgumentException("버전이 다릅니다. 확인된 메서드 "+seen);
         var need=new TreeSet<>(List.of("appRoot","backBar","tabHost","tabHistory","statusView","exportedVideos",
             "exportedSubtitles","localFeedItems","worker","clipLengthSeconds","sourceDurationSeconds","createSubtitles",
-            "titleInput","watermarkInput","topicBadgeMode","topicBadgeValue","watermarkPosition","REQUEST_VIDEO_PERMISSION"));
+            "titleInput","watermarkInput","topicBadgeMode","topicBadgeValue","watermarkPosition","REQUEST_VIDEO_PERMISSION",
+            "sourceUri","sourceName","clipCount","prioritizeSound","prioritizeVoice","speechLanguage","targetLanguage"));
         need.removeAll(fields);
         var calls=new TreeSet<>(List.of("updateSystemBack","switchTab","navigateBack","bindThumbnail","queryVideos",
             "openEditorWithVideo","startEditing","requestVideoLibraryPermission","hasVideoLibraryPermission","shareSubtitles",
-            "loadSourceInfo","updateSourceCard","thumbnailCacheKey","showTargetLanguagePicker","showDurationPicker"));
+            "loadSourceInfo","updateSourceCard","thumbnailCacheKey","showTargetLanguagePicker","showDurationPicker",
+            "formatDuration","formatClipLength","shareExports","chooseVideo","topicBadgeSummary"));
         calls.removeAll(methods);
         if(!need.isEmpty() || !calls.isEmpty() || fields.contains("studio"))
             throw new IllegalArgumentException("원본 구조를 확인해 주세요. 누락된 필드 "+need+", 누락된 메서드 "+calls);

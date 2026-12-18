@@ -1,0 +1,53 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>BinCut Lab 3 화면 시안</title><style>body{margin:0;padding:20px;background:#151916;color:#f7faf7;font-family:system-ui,sans-serif}#bc-variants{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}#bc-variants button{background:#29312b;color:#f7faf7;border:1px solid #39443b;border-radius:10px;padding:10px 16px;font:inherit}#bc-variants button[aria-pressed=true]{background:#a6f432;color:#101610}#bc-designs .caption{text-align:center}section[hidden]{display:none!important}</style></head><body>
+<div id="bc-designs">
+<style>
+#bc-designs .phone{box-sizing:border-box;width:min(100%,320px);margin:12px auto;background:#0d100f;color:#f7faf7;border:1px solid #39443b;border-radius:26px;overflow:hidden;font:15px/1.45 system-ui,sans-serif;box-shadow:0 10px 25px #0003}
+#bc-designs .screen{padding:17px 17px 13px;min-height:426px;box-sizing:border-box}
+#bc-designs .brand{font-size:21px;font-weight:750;letter-spacing:-.7px;display:flex;align-items:center;gap:8px;margin-bottom:19px}
+#bc-designs .logo{color:#a6f432;font-size:23px} #bc-designs .muted{color:#c0cbc2;font-size:13px} #bc-designs .accent{color:#a6f432;font-size:12px;font-weight:700;letter-spacing:.3px}
+#bc-designs .hero{background:#1a201c;border:1px solid #39443b;border-radius:18px;padding:17px} #bc-designs .big{font-size:25px;line-height:1.25;font-weight:740;letter-spacing:-1px;margin:5px 0}
+#bc-designs .cta{background:#a6f432;color:#101610;text-align:center;border-radius:12px;padding:12px;font-weight:750;margin-top:15px}
+#bc-designs .section{font-size:18px;font-weight:700;margin:20px 0 10px} #bc-designs .item{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #39443b}
+#bc-designs .thumb{width:68px;height:45px;border-radius:8px;overflow:hidden;flex:none;background:#25372c} #bc-designs .thumb svg{width:100%;height:100%;display:block}
+#bc-designs .nav{border-top:1px solid #39443b;display:flex;justify-content:space-around;padding:10px 5px 12px;color:#c0cbc2;font-size:11px;text-align:center}
+#bc-designs .nav span{display:block} #bc-designs .nav b{display:block;font-size:19px;line-height:1.4;font-weight:500} #bc-designs .nav .on{color:#a6f432;font-weight:700}
+#bc-designs .wide-thumb{height:120px;border-radius:14px;overflow:hidden;position:relative;background:#25372c} #bc-designs .wide-thumb svg{width:100%;height:100%;display:block}
+#bc-designs .stamp{position:absolute;bottom:7px;right:8px;background:#0d100fdd;color:#fff;border-radius:5px;padding:2px 6px;font-size:11px}
+#bc-designs .lineitem{border-bottom:1px solid #39443b;padding:12px 0;display:flex;justify-content:space-between;align-items:center} #bc-designs .lineitem strong{color:#a6f432}
+#bc-designs .caption{font-size:13px;margin:0 auto 8px;max-width:320px;opacity:.85}
+</style>
+<div id="bc-variants" aria-label="시안 선택"><button type="button">균형형</button><button type="button">영상 중심</button><button type="button">작업 중심</button></div><div class="viz-carousel" aria-label="BinCut 화면 시안" data-previous-label="이전" data-next-label="다음">
+<section data-variant="균형형">
+<div class="phone"><div class="screen"><div class="brand"><span class="logo">◈</span> BinCut</div>
+<div class="hero"><div class="accent">숏폼 제작</div><div class="big">새 숏폼 만들기</div><div class="muted">긴 영상에서 하이라이트를 골라요</div><div class="cta">동영상 선택 →</div></div>
+<div class="section">최근 작업</div><div class="item"><div class="thumb scene"></div><div><b>여행 브이로그</b><div class="muted">3편 · 20초</div></div></div>
+<div class="item"><div class="thumb scene"></div><div><b>게임 플레이</b><div class="muted">2편 · 15초</div></div></div></div><div class="nav"></div></div>
+<div class="caption">주요 버튼만 초록색으로 강조하고 최근 작업을 바로 보여 줍니다.</div>
+</section>
+<section data-variant="영상 중심" hidden>
+<div class="phone"><div class="screen"><div class="brand"><span class="logo">◈</span> BinCut</div>
+<div class="wide-thumb scene"><span class="stamp">00:20</span></div><div class="section" style="margin:12px 0 3px">최근 작업</div><b>여행 브이로그</b><div class="muted">3편 · 20초</div>
+<div class="cta">새 동영상 선택 →</div><div class="lineitem"><span>게임 플레이</span><strong>›</strong></div></div><div class="nav"></div></div>
+<div class="caption">큰 영상 미리보기를 중심에 두고 이전 작업을 빠르게 찾습니다.</div>
+</section>
+<section data-variant="작업 중심" hidden>
+<div class="phone"><div class="screen"><div class="brand"><span class="logo">◈</span> BinCut</div>
+<div class="big">숏폼 작업실</div><div class="muted">원본을 선택하고 편집을 시작하세요</div><div class="cta">＋ 동영상 선택</div>
+<div class="section">빠른 설정</div><div class="lineitem"><span>게임</span><strong>15초 · 3편</strong></div><div class="lineitem"><span>여행</span><strong>20초 · 3편</strong></div>
+<div class="section">최근 작업</div><div class="item"><div class="thumb scene"></div><div><b>여행 브이로그</b><div class="muted">3편 · 20초</div></div></div></div><div class="nav"></div></div>
+<div class="caption">반복 편집에 필요한 설정과 작업 목록을 한 화면에 모읍니다.</div>
+</section>
+</div>
+<script>
+(()=>{const root=document.getElementById('bc-designs');
+const scene='<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="90" fill="#647e70"/><circle cx="121" cy="23" r="12" fill="#c2d4a5"/><path d="M0 70L42 22 83 63 111 35 160 71V90H0Z" fill="#344f42"/><path d="M0 74L48 53 87 77 126 55 160 72V90H0Z" fill="#20392b"/><path d="M0 85Q53 66 102 81T160 78V90H0Z" fill="#172b20"/></svg>';
+root.querySelectorAll('.scene').forEach(el=>el.insertAdjacentHTML('afterbegin',scene));
+root.querySelectorAll('.nav').forEach(el=>el.innerHTML=['홈','갤러리','편집','작품','더보기'].map((n,i)=>'<div class="'+(i===0?'on':'')+'"><b>'+['⌂','▧','✎','▷','•••'][i]+'</b><span>'+n+'</span></div>').join(''));
+})();
+</script>
+</div>
+
+<script>
+(()=>{const root=document.getElementById('bc-designs');const panels=[...root.querySelectorAll('[data-variant]')];const buttons=[...root.querySelectorAll('#bc-variants button')];function select(i){panels.forEach((p,k)=>p.hidden=k!==i);buttons.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));}buttons.forEach((b,i)=>b.addEventListener('click',()=>select(i)));select(0);})();
+</script>
+</body></html>
