@@ -7,8 +7,9 @@ import org.jf.dexlib2.writer.pool.DexPool;
 /** Link the Lab UI with the 1.1.0 application classes in classes3.dex. */
 public class Merge {
     static final String ACT="Lcom/bincut/app/MainActivity;";
-    static final Set<String> replace=Set.of("buildScreen","showTab","refreshHomeFeed","onRequestPermissionsResult");
-    static final Set<String> lifecycle=Set.of("onSaveInstanceState","onRestoreInstanceState","onResume");
+    static final Set<String> replace=Set.of("buildScreen","showTab","refreshHomeFeed","onRequestPermissionsResult",
+        "chooseCuts","updateCutChoiceLabel");
+    static final Set<String> lifecycle=Set.of("onSaveInstanceState","onRestoreInstanceState","onResume","onPause");
     static String sig(Method m) {return m.getName()+m.getParameterTypes().toString()+m.getReturnType();}
     public static void main(String[] args)throws Exception{
         Opcodes api=Opcodes.forApi(29);
