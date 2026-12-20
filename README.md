@@ -7,9 +7,18 @@
 | 기기 | 파일 | 설치와 실행 |
 | --- | --- | --- |
 | Android 10 이상 · ARM64 | **[BinCut 1.2.0 APK](https://github.com/ThatsMaroo/Bincut/raw/refs/heads/downloads/BinCut-1.2.0-arm64.apk)** | APK를 열어 설치합니다. 기존 1.1.0과 앱 ID와 서명이 같은 개발용 빌드입니다. |
-| Windows 10·11 · x64 | **[BinCut 1.2.0 Windows ZIP](https://github.com/ThatsMaroo/Bincut/raw/refs/heads/downloads/BinCut-1.2.0-Windows-x64.zip)** | 폴더에 모두 풀고 `BinCut.exe`를 실행합니다. .NET Framework 4.8이 필요합니다. |
+| Windows 10·11 · x64 | **[BinCut Studio 2.3 다운로드 도우미](https://github.com/ThatsMaroo/Bincut/raw/refs/heads/downloads/Get-BinCut-Studio-2.3.cmd)** | 쓰기 가능한 폴더에 저장해 실행하세요. 완성된 ZIP을 모두 풀고 `BinCut Studio.exe` 또는 `YouTube.exe`를 엽니다. |
+| Windows 이전 버전 | **[BinCut 1.2.0 Windows ZIP](https://github.com/ThatsMaroo/Bincut/raw/refs/heads/downloads/BinCut-1.2.0-Windows-x64.zip)** | 폴더에 모두 풀고 `BinCut.exe`를 실행합니다. .NET Framework 4.8이 필요합니다. |
 
 [1.2.0 Android + Windows 소스 ZIP](https://github.com/ThatsMaroo/Bincut/raw/refs/heads/downloads/BinCut-1.2.0-source.zip) · [모든 소스 받기](https://github.com/ThatsMaroo/Bincut/archive/refs/heads/main.zip) · [이전 버전과 SHA-256](https://github.com/ThatsMaroo/Bincut/tree/downloads)
+
+## Windows Studio 2.3
+
+새 프로젝트는 15초씩 원본당 최대 10편을 추천합니다. BEST 모드는 발화, 음량 변화와 화면 움직임을 분석해 유사한 장면을 줄입니다. 실제 대사를 이용한 제목 추천과 구간 수정을 지원합니다.
+
+[Studio 사용법](windows/Studio/README.md) · [YouTube 연결과 예약](windows/Studio/YouTube.md) · [Studio 2.3 소스 ZIP](https://github.com/ThatsMaroo/Bincut/raw/refs/heads/downloads/BinCut-Studio-2.3-Source.zip)
+
+다운로드 도우미는 GitHub의 분할 파일 34개를 합쳐 같은 폴더에 ZIP을 만들고 SHA-256을 확인합니다. 설치나 관리자 권한은 필요하지 않습니다. Android는 기존 1.2.0을 사용하세요.
 
 ## 롱폼 정리 · Android와 Windows
 

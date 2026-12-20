@@ -1,4 +1,8 @@
-# BinCut Windows x64
+# BinCut Studio 2.3 · Windows x64
+
+[Studio 설치·사용법과 빌드 안내](Studio/README.md) · [WPF 소스](Studio/). 새 버전은 Studio 폴더의 build.cmd로 빌드합니다. 기존 1.2.0은 아래에 보존했습니다.
+
+## BinCut 1.2.0 Windows x64
 
 ## 롱폼 정리
 
