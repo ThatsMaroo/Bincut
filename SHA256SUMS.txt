@@ -12,3 +12,8 @@ a68b09a494801de3c044ed6825672dc33ad550bb6b7ac6596d71bb18f8d3dd42  archive/BinCut
 ad97b03c1385ea0da97e7c31e00932b035f2a5270f88f8391b2c84030305ffaf  BinCut-1.2.0-source.zip
 9aa9172962674337b981e3411a1fcd31097cf5537418ccb290b8db16e1c186a5  BinCut-1.2.0-Windows-x64.zip
 9aa9172962674337b981e3411a1fcd31097cf5537418ccb290b8db16e1c186a5  BinCut-Windows-x64.zip
+abe3bdc337c2734ea4acfed148f02a8cfb257bb5cb6ef4bc68cb2acd4b91dbe0  archive/BinCut-Studio-2.0-Source.zip
+4af7557df29344eef2b800c3802e8b766a184bccf5d294f1db40cb48062b1b1f  archive/BinCut-Studio-2.1-Source.zip
+8dc2102e5d49fcd8368a9b0a0391e11b120914f6a7eb03771c91da3e5df3848d  archive/BinCut-Studio-2.2-Source.zip
+915bb7d6a793d4daf13ede3e11ab65de17c80f392557387bfff6a1058c35455c  BinCut-Studio-2.3-Source.zip
+376c4b8a8d00d1a3a3596a847696878d73410634dd5396ed3c6b5ae8d10782b5  Get-BinCut-Studio-2.3.cmd
