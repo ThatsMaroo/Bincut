@@ -15,8 +15,8 @@ final class HighlightRanker {
 
     private static double[] contrast(List<Double> input, int n, double floor) {
         double[] values = new double[n], result = new double[n], window = new double[31];
-        for (int i = 0; i < Math.min(n, input.size()); i++) {
-            double v = input.get(i);
+        for (int i = 0; input != null && i < Math.min(n, input.size()); i++) {
+            double v = input.get(i) == null ? 0 : input.get(i);
             if (Double.isFinite(v)) values[i] = Math.max(0, v);
         }
         for (int i = 0; i < n; i++) {
@@ -32,13 +32,28 @@ final class HighlightRanker {
         return result;
     }
 
+    // Reserve enough space for the requested number of non-overlapping clips.
+    private static boolean canComplete(List<Pick> picks, Pick candidate, int n, int len, int target) {
+        List<Integer> starts = new ArrayList<>();
+        for (Pick p : picks) starts.add(p.start);
+        starts.add(candidate.start);
+        starts.sort(Integer::compareTo);
+        int end = 0, capacity = starts.size();
+        for (int start : starts) {
+            if (start < end) return false;
+            capacity += (start - end) / len;
+            end = start + len;
+        }
+        return capacity + (n - end) / len >= target;
+    }
+
     static List<Pick> rank(List<Double> audio, List<Double> speech, int n, int length,
                            int count, boolean sound, boolean voice) {
         List<Pick> picks = new ArrayList<>();
         if (n <= 0 || length <= 0 || count <= 0) return picks;
         int len = Math.min(n, length), last = n - len;
         int target = Math.min(count, n / len);
-        boolean hasVoice = voice && speech.stream().anyMatch(v -> v >= .015 && Double.isFinite(v));
+        boolean hasVoice = voice && speech != null && speech.stream().anyMatch(v -> v != null && v >= .015 && Double.isFinite(v));
         double[] a = sound ? contrast(audio, n, .006) : new double[n];
         double[] v = hasVoice ? contrast(speech, n, .025) : new double[n];
         double[] signal = new double[n];
@@ -63,7 +78,7 @@ final class HighlightRanker {
                 if (used[p.start]) continue;
                 boolean ok = true;
                 for (Pick q : picks) if (Math.abs(p.start - q.start) < gap) ok = false;
-                if (ok) {
+                if (ok && canComplete(picks, p, n, len, target)) {
                     picks.add(p);
                     used[p.start] = true;
                     if (picks.size() == target) break;
@@ -76,7 +91,12 @@ final class HighlightRanker {
             int start = target == 1 ? last / 2 : (int)Math.round((double)i * last / (target - 1));
             boolean free = true;
             for (Pick q : picks) if (Math.abs(start - q.start) < len) free = false;
-            if (free) picks.add(new Pick(start, 0));
+            Pick candidate = new Pick(start, 0);
+            if (free && canComplete(picks, candidate, n, len, target)) picks.add(candidate);
+        }
+        for (int start = 0; start <= last && picks.size() < target; start++) {
+            Pick candidate = new Pick(start, 0);
+            if (canComplete(picks, candidate, n, len, target)) picks.add(candidate);
         }
         picks.sort(Comparator.comparingDouble((Pick p) -> p.score).reversed());
         return picks;

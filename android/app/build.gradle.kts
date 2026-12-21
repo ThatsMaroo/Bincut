@@ -10,8 +10,8 @@ android {
         applicationId = "com.bincut.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.2.0"
+        versionCode = 6
+        versionName = "1.2.2"
         ndk {
             abiFilters.add("arm64-v8a")
         }

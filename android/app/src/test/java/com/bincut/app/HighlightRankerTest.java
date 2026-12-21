@@ -47,4 +47,15 @@ public class HighlightRankerTest {
         List<Double> empty = Collections.emptyList();
         assertEquals(0,HighlightRanker.rank(empty,empty,6,15,5,true,true).get(0).start);
     }
+    @Test public void middlePeakCannotBlockRequestedCount() {
+        List<Double> x = track(30);
+        burst(x, 12, 18, .8);
+        List<HighlightRanker.Pick> picks = HighlightRanker.rank(x, null, 30, 15, 2, true, true);
+        assertEquals(2, picks.size());
+        assertEquals(15, Math.abs(picks.get(0).start - picks.get(1).start));
+    }
+    @Test public void nullAndInvalidSamplesAreTreatedAsSilence() {
+        List<Double> x = Arrays.asList(null, Double.NaN, Double.POSITIVE_INFINITY, -1.0);
+        assertEquals(2, HighlightRanker.rank(x, null, 4, 2, 2, true, true).size());
+    }
 }

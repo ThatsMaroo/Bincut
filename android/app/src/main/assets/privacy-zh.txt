@@ -1,0 +1,11 @@
+BinCut 隐私政策
+
+BinCut 在设备上编辑你选择的视频。应用仅访问你通过文件选择器选择的文件及其创建的视频。为便于重新打开，最近选择的记录可能保存在设备上。
+
+视频、音频和字幕均在设备上分析和编辑。Vosk 语音模型从 alphacephei.com 下载。翻译模型可能通过 Google ML Kit 下载。下载期间，网络连接信息可能传递给这些服务。
+
+Google ML Kit 可能出于诊断和使用分析目的收集设备和应用信息、安装标识符、性能指标及语言设置。详情见 https://developers.google.com/ml-kit/android-data-disclosure 。
+
+编辑的视频和字幕保存在设备上。分享文件时，文件会传递给你选择的应用。你可以通过图库或文件应用删除已保存的结果。清除应用数据或卸载 BinCut 会删除内部模型和设置。单独保存的结果可能仍留在设备上。
+
+如有疑问，请访问 https://github.com/ThatsMaroo/Bincut/issues 。请勿在公开问题页面发布个人信息或视频。

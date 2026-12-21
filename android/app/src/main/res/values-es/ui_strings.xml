@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_0" formatted="false">Inicio</string>
+    <string name="ui_1" formatted="false">Galería</string>
+    <string name="ui_2" formatted="false">Editar</string>
+    <string name="ui_3" formatted="false">Proyectos</string>
+    <string name="ui_4" formatted="false">Más</string>
+    <string name="ui_5" formatted="false">¿Quieres elegir un vídeo?</string>
+    <string name="ui_6" formatted="false">Elige el vídeo que quieres editar en el selector de archivos.</string>
+    <string name="ui_7" formatted="false">BinCut solo puede abrir los vídeos que selecciones.</string>
+    <string name="ui_8" formatted="false">Omitir</string>
+    <string name="ui_9" formatted="false">Atrás</string>
+    <string name="ui_10" formatted="false">Editor de vídeo</string>
+    <string name="ui_11" formatted="false">Mis proyectos</string>
+    <string name="ui_12" formatted="false">Actualizar</string>
+    <string name="ui_13" formatted="false">Compartir foto o vídeo</string>
+    <string name="ui_14" formatted="false">Crear vídeos cortos</string>
+    <string name="ui_15" formatted="false">Volver a editar</string>
+    <string name="ui_16" formatted="false">Crear un vídeo corto</string>
+    <string name="ui_17" formatted="false">Encuentra momentos destacados en un vídeo largo</string>
+    <string name="ui_18" formatted="false">Seguir editando</string>
+    <string name="ui_19" formatted="false">Elegir vídeo   →</string>
+    <string name="ui_20" formatted="false">Actividad reciente</string>
+    <string name="ui_21" formatted="false">Elegir un archivo</string>
+    <string name="ui_22" formatted="false">Compartir subtítulos recientes</string>
+    <string name="ui_23" formatted="false">Cargando…</string>
+    <string name="ui_24" formatted="false">Vídeo</string>
+    <string name="ui_25" formatted="false">Foto</string>
+    <string name="ui_26" formatted="false">Guardado recientemente</string>
+    <string name="ui_27" formatted="false">No se pudo cargar la lista. Inténtalo más tarde.</string>
+    <string name="ui_28" formatted="false">Aquí aparecerán los vídeos que edites o compartas.</string>
+    <string name="ui_29" formatted="false">No hay vídeos para mostrar.</string>
+    <string name="ui_30" formatted="false">Aquí aparecerán tus vídeos cortos guardados.</string>
+    <string name="ui_31" formatted="false">Compartir</string>
+    <string name="ui_32" formatted="false">Volver a editar</string>
+    <string name="ui_33" formatted="false">Compartir vídeo</string>
+    <string name="ui_34" formatted="false">Compartir foto</string>
+    <string name="ui_35" formatted="false">Créditos predeterminados</string>
+    <string name="ui_36" formatted="false">Ubicación de guardado</string>
+    <string name="ui_37" formatted="false">Ajustes</string>
+    <string name="ui_38" formatted="false">Elegir vídeo</string>
+    <string name="ui_39" formatted="false">Selector de archivos</string>
+    <string name="ui_40" formatted="false">Tamaño del texto</string>
+    <string name="ui_41" formatted="false">Ajustes del teléfono</string>
+    <string name="ui_42" formatted="false">Acerca de la aplicación</string>
+    <string name="ui_43" formatted="false">Política de privacidad</string>
+    <string name="ui_44" formatted="false">No se pudo abrir la política de privacidad.</string>
+    <string name="ui_45" formatted="false">\@Nombre del canal</string>
+    <string name="ui_46" formatted="false">Introduce el nombre del canal para la edición.</string>
+    <string name="ui_47" formatted="false">Cancelar</string>
+    <string name="ui_48" formatted="false">Guardar</string>
+    <string name="ui_49" formatted="false">Cerrar</string>
+    <string name="ui_50" formatted="false">Aplicar</string>
+    <string name="ui_51" formatted="false">Aceptar</string>
+    <string name="ui_52" formatted="false">Vídeo   Movies/BinCut</string>
+    <string name="ui_53" formatted="false">Subtítulos   Download/BinCut/Subtitles</string>
+    <string name="ui_54" formatted="false">El vídeo original se conserva y los vídeos editados se guardan en el dispositivo.</string>
+    <string name="ui_55" formatted="false">Guardar registro de errores</string>
+    <string name="ui_56" formatted="false">Cambiar vídeo</string>
+    <string name="ui_57" formatted="false">Podrás cambiar el vídeo cuando termine la edición.</string>
+    <string name="ui_58" formatted="false">Limpiar vídeos largos · Buscar tramos estáticos</string>
+    <string name="ui_59" formatted="false">Ajustes del vídeo corto</string>
+    <string name="ui_60" formatted="false">Duración</string>
+    <string name="ui_61" formatted="false">Cantidad</string>
+    <string name="ui_62" formatted="false">Reducir cantidad</string>
+    <string name="ui_63" formatted="false">Aumentar cantidad</string>
+    <string name="ui_64" formatted="false">Ajustes de subtítulos</string>
+    <string name="ui_65" formatted="false">Subtítulos automáticos</string>
+    <string name="ui_66" formatted="false">Idioma del audio</string>
+    <string name="ui_67" formatted="false">Idioma de los subtítulos</string>
+    <string name="ui_68" formatted="false">Añade subtítulos al vídeo y guarda un archivo SRT. El modelo de voz se descarga la primera vez.</string>
+    <string name="ui_69" formatted="false">Más ajustes</string>
+    <string name="ui_70" formatted="false">Título, distintivo y créditos</string>
+    <string name="ui_71" formatted="false">Título del vídeo corto</string>
+    <string name="ui_72" formatted="false">Distintivo superior</string>
+    <string name="ui_73" formatted="false">Créditos</string>
+    <string name="ui_74" formatted="false">Posición</string>
+    <string name="ui_75" formatted="false">Preferencias de destacados</string>
+    <string name="ui_76" formatted="false">Priorizar escenas con más sonido</string>
+    <string name="ui_77" formatted="false">Priorizar el diálogo</string>
+    <string name="ui_78" formatted="false">Resultados de edición</string>
+    <string name="ui_79" formatted="false">Compartir archivo de subtítulos</string>
+    <string name="ui_80" formatted="false">Elegir fragmentos destacados</string>
+    <string name="ui_81" formatted="false">Elegir vídeo</string>
+    <string name="ui_82" formatted="false">Editando…</string>
+    <string name="ui_83" formatted="false">El vídeo está listo</string>
+    <string name="ui_84" formatted="false">Abajo al centro</string>
+    <string name="ui_85" formatted="false">Arriba al centro</string>
+    <string name="ui_86" formatted="false">Sugerencia automática</string>
+    <string name="ui_87" formatted="false">Distintivo de juego</string>
+    <string name="ui_88" formatted="false">País de viaje</string>
+    <string name="ui_89" formatted="false">Texto personalizado</string>
+    <string name="ui_90" formatted="false">Ocultar</string>
+    <string name="ui_91" formatted="false">Definir duración del clip</string>
+    <string name="ui_92" formatted="false">Elige una duración de 10 segundos a 5 minutos.</string>
+    <string name="ui_93" formatted="false">Idioma hablado en el vídeo</string>
+    <string name="ui_94" formatted="false">Posición de los créditos</string>
+    <string name="ui_95" formatted="false">Distintivo superior del vídeo</string>
+    <string name="ui_96" formatted="false">Nombre del distintivo de juego</string>
+    <string name="ui_97" formatted="false">Texto del distintivo superior</string>
+    <string name="ui_98" formatted="false">Se mostrará un distintivo de texto en negrita en la parte superior del vídeo.</string>
+    <string name="ui_99" formatted="false">Bandera del país de viaje</string>
+    <string name="ui_100" formatted="false">Idioma de traducción de subtítulos</string>
+    <string name="ui_101" formatted="false">Idioma del dispositivo</string>
+    <string name="ui_102" formatted="false">Coreano</string>
+    <string name="ui_103" formatted="false">Inglés</string>
+    <string name="ui_104" formatted="false">Japonés</string>
+    <string name="ui_105" formatted="false">Chino (simplificado)</string>
+    <string name="ui_106" formatted="false">Español</string>
+    <string name="ui_107" formatted="false">Francés</string>
+    <string name="ui_108" formatted="false">Alemán</string>
+    <string name="ui_109" formatted="false">Indonesio</string>
+    <string name="ui_110" formatted="false">Limpieza de vídeos largos</string>
+    <string name="ui_111" formatted="false">Buscar tramos estáticos</string>
+    <string name="ui_112" formatted="false">Limpiar solo tramos silenciosos (proteger el diálogo)</string>
+    <string name="ui_113" formatted="false">Permitir pequeños movimientos (pantallas de espera)</string>
+    <string name="ui_114" formatted="false">Eliminar tramos marcados</string>
+    <string name="ui_115" formatted="false">Guardar sin los tramos seleccionados</string>
+    <string name="ui_116" formatted="false">Revisar destacados</string>
+    <string name="ui_117" formatted="false">Previsualiza y selecciona fragmentos. También puedes ajustar el inicio y la duración.</string>
+    <string name="ui_118" formatted="false">Vista previa</string>
+    <string name="ui_119" formatted="false">Ajustar tiempo</string>
+    <string name="ui_120" formatted="false">Cancelar tarea</string>
+    <string name="ui_121" formatted="false">Renderizar fragmentos elegidos</string>
+    <string name="ui_122" formatted="false">Selecciona al menos un fragmento para renderizar.</string>
+    <string name="ui_123" formatted="false">Inicio (segundos)</string>
+    <string name="ui_124" formatted="false">Duración (10 s–5 min)</string>
+    <string name="ui_125" formatted="false">Ajustar tiempo del fragmento</string>
+    <string name="ui_126" formatted="false">Vista previa del destacado</string>
+    <string name="ui_127" formatted="false">No se pudieron preparar los subtítulos</string>
+    <string name="ui_128" formatted="false">Reintentar</string>
+    <string name="ui_129" formatted="false">Editar sin subtítulos</string>
+    <string name="ui_130" formatted="false">Guardar registro</string>
+    <string name="ui_131" formatted="false">Copiar error</string>
+    <string name="ui_132" formatted="false">Puede faltar espacio</string>
+    <string name="ui_133" formatted="false">Continuar</string>
+    <string name="ui_134" formatted="false">Primero elige un vídeo para editar.</string>
+    <string name="ui_135" formatted="false">Elige un vídeo de al menos 10 segundos.</string>
+    <string name="ui_136" formatted="false">Analizando audio</string>
+    <string name="ui_137" formatted="false">Revisando destacados</string>
+    <string name="ui_138" formatted="false">Preparando el modelo de voz…</string>
+    <string name="ui_139" formatted="false">Preparando el modelo de traducción…</string>
+    <string name="ui_140" formatted="false">No se pudieron preparar los subtítulos.</string>
+    <string name="ui_141" formatted="false">Completado</string>
+    <string name="ui_142" formatted="false">Cancelado</string>
+    <string name="ui_143" formatted="false">Se produjo un error desconocido.</string>
+    <string name="ui_144" formatted="false">Procesamiento de vídeo de BinCut</string>
+    <string name="ui_145" formatted="false">BinCut está procesando el vídeo</string>
+    <string name="ui_146" formatted="false">BinCut está procesando tu vídeo.</string>
+    <string name="ui_147" formatted="false">Iniciando el análisis de audio y la preparación de subtítulos…</string>
+    <string name="ui_148" formatted="false">Analizando el audio para encontrar destacados…</string>
+    <string name="ui_149" formatted="false">Se encontraron %1$d destacados. Revísalos antes de renderizar.</string>
+    <string name="ui_150" formatted="false">%1$d candidatos · Elige fragmentos y ajusta sus tiempos.</string>
+    <string name="ui_151" formatted="false">Creando %1$d vídeos cortos seleccionados…</string>
+    <string name="ui_152" formatted="false">Descargar modelos de subtítulos</string>
+    <string name="ui_153" formatted="false">Para crear subtítulos se descarga un modelo de voz de Vosk y, si hace falta, uno de traducción de Google. Puede consumir datos y espacio. ¿Continuar?</string>
+    <string name="ui_154" formatted="false">Aceptar y continuar</string>
+    <string name="ui_155" formatted="false">%1$d s</string>
+    <string name="ui_156" formatted="false">%1$d min</string>
+    <string name="ui_157" formatted="false">%1$d min %2$d s</string>
+    <string name="ui_158" formatted="false">El vídeo está listo. Ajusta la duración y la cantidad para empezar.</string>
+    <string name="ui_159" formatted="false">Vídeo seleccionado</string>
+    <string name="ui_160" formatted="false">Destacado</string>
+    <string name="ui_161" formatted="false">Preparando el análisis del vídeo largo…</string>
+    <string name="ui_162" formatted="false">No hay tramos estáticos que cumplan los ajustes.</string>
+    <string name="ui_163" formatted="false">Selecciona los tramos estáticos que quieres quitar.</string>
+    <string name="ui_164" formatted="false">Guardando vídeo largo…</string>
+    <string name="ui_165" formatted="false">Se canceló la edición.</string>
+    <string name="ui_166" formatted="false">La edición se detuvo. Revisa los ajustes y el espacio disponible.</string>
+    <string name="ui_167" formatted="false">Destacado %1$02d</string>
+    <string name="ui_168" formatted="false">Vídeo listo</string>
+    <string name="ui_169" formatted="false">Cargando información del vídeo…</string>
+    <string name="ui_170" formatted="false">Mi historia</string>
+    <string name="ui_171" formatted="false">Analizando…</string>
+    <string name="ui_172" formatted="false">Renderizando vídeos cortos</string>
+    <string name="ui_173" formatted="false">Tiempo restante estimado</string>
+    <string name="ui_174" formatted="false">%1$d vídeos con subtítulos · %2$d archivos SRT</string>
+    <string name="ui_175" formatted="false">Los fragmentos sin voz detectada se guardaron sin subtítulos.</string>
+    <string name="ui_176" formatted="false">Se guardaron %1$d vídeos cortos</string>
+    <string name="ui_177" formatted="false">Viaje a %1$s</string>
+    <string name="ui_178" formatted="false">Error de edición</string>
+    <string name="ui_179" formatted="false">Etapa</string>
+    <string name="ui_180" formatted="false">Aún no hay vídeos guardados.</string>
+    <string name="ui_181" formatted="false">Analizando el audio del vídeo largo…</string>
+    <string name="ui_182" formatted="false">Instalando el modelo de voz…</string>
+    <string name="ui_183" formatted="false">Preparando el análisis de audio y los subtítulos</string>
+    <string name="ui_184" formatted="false">Esperando la revisión del vídeo largo</string>
+    <string name="ui_185" formatted="false">No hay registros de errores guardados.</string>
+    <string name="ui_186" formatted="false">No se encontró una aplicación para compartir.</string>
+    <string name="ui_187" formatted="false">No se encontró una aplicación para abrir el archivo.</string>
+    <string name="ui_188" formatted="false">Podrás cambiar el vídeo original cuando termine la edición actual.</string>
+    <string name="ui_189" formatted="false">Se añadió a tu actividad. Elige una aplicación para compartir.</string>
+    <string name="ui_190" formatted="false">Comprueba la duración del vídeo.</string>
+    <string name="ui_191" formatted="false">No se pudo leer el fotograma.</string>
+    <string name="ui_192" formatted="false">No se pudo crear la carpeta temporal.</string>
+    <string name="ui_193" formatted="false">No se pudo crear la ubicación de guardado de la galería.</string>
+    <string name="ui_194" formatted="false">No se pudo abrir el archivo de la galería.</string>
+    <string name="ui_195" formatted="false">BinCut ha terminado.</string>
+    <string name="ui_196" formatted="false">No se pudo crear la carpeta del modelo de voz.</string>
+    <string name="ui_197" formatted="false">Falló la descarga del modelo de voz. Comprueba la conexión.</string>
+    <string name="ui_198" formatted="false">Se interrumpió la descarga del modelo.</string>
+    <string name="ui_199" formatted="false">No se pudo crear la carpeta de extracción.</string>
+    <string name="ui_200" formatted="false">La ruta del archivo del modelo de voz no es válida.</string>
+    <string name="ui_201" formatted="false">No se pudo crear la carpeta del modelo de voz.</string>
+    <string name="ui_202" formatted="false">El modelo de voz descargado no es válido.</string>
+    <string name="ui_203" formatted="false">No se pudo instalar el modelo de voz.</string>
+    <string name="ui_204" formatted="false">No se pudo crear la ubicación de subtítulos.</string>
+    <string name="ui_205" formatted="false">No se pudo escribir el archivo de subtítulos.</string>
+    <string name="ui_206" formatted="false">No se encontró una aplicación para compartir subtítulos.</string>
+    <string name="ui_207" formatted="false">Destacados de BinCut</string>
+    <string name="ui_208" formatted="false">Corea del Sur</string>
+    <string name="ui_209" formatted="false">Japón</string>
+    <string name="ui_210" formatted="false">Estados Unidos</string>
+    <string name="ui_211" formatted="false">Reino Unido</string>
+    <string name="ui_212" formatted="false">Francia</string>
+    <string name="ui_213" formatted="false">Italia</string>
+    <string name="ui_214" formatted="false">Suiza</string>
+    <string name="ui_215" formatted="false">Australia</string>
+    <string name="ui_216" formatted="false">Tailandia</string>
+    <string name="ui_217" formatted="false">Vietnam</string>
+    <string name="ui_218" formatted="false">Indonesia</string>
+    <string name="ui_219" formatted="false">Taiwán</string>
+    <string name="ui_220" formatted="false">China</string>
+    <string name="ui_221" formatted="false">España</string>
+    <string name="ui_222" formatted="false">Canadá</string>
+    <string name="ui_223" formatted="false">Nueva Zelanda</string>
+    <string name="ui_224" formatted="false">Filipinas</string>
+    <string name="ui_225" formatted="false">Singapur</string>
+    <string name="ui_226" formatted="false">Leyendo información del vídeo…</string>
+    <string name="ui_227" formatted="false">Cargando vídeos…</string>
+    <string name="ui_228" formatted="false">No hay ningún vídeo seleccionado</string>
+    <string name="ui_229" formatted="false">Compatible con MP4, MOV, MKV y más</string>
+    <string name="ui_230" formatted="false">¿Cuánto debe durar un tramo estático? Se conserva un segundo a cada lado y la proporción original.</string>
+</resources>

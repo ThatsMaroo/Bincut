@@ -1,4 +1,4 @@
-    // BinCut UI 2026-12-10. MainActivity 내부에 넣는 화면 및 수명 주기 코드.
+    // BinCut Lab 2. MainActivity 내부에 넣는 화면 및 구간 추천 코드.
     private BinCutUI studio;
 
     private void buildScreen() {
@@ -7,6 +7,18 @@
     }
 
     private void showTab(int tab) { studio.show(tab); }
+
+    private java.util.List<Cut> chooseCuts(AudioAnalysis audio, int seconds, int length, int count,
+                                           boolean sound, boolean voice) {
+        return studio.recommend(audio,seconds,length,count,sound,voice);
+    }
+
+    private void updateCutChoiceLabel(CutReviewChoice choice) {
+        Cut c=choice.cut;
+        String why=studio.reasons.get(c);
+        choice.timing.setText(formatDuration(c.startSeconds)+" – "+formatDuration(c.startSeconds+c.durationSeconds)
+                +"  ·  "+formatClipLength(c.durationSeconds)+"\n"+(why==null?"직접 조정한 구간":why));
+    }
 
     private void refreshHomeFeed() {
         if (studio != null && selectedTab == 0 && !studio.welcome) studio.show(0);
@@ -22,6 +34,11 @@
         if (studio != null) studio.resumed();
     }
 
+    @Override protected void onPause() {
+        if (studio != null) studio.rememberDraft();
+        super.onPause();
+    }
+
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         if (studio != null) studio.save(state);
@@ -33,9 +50,9 @@
     }
 
     private final class BinCutUI {
-        private static final int BG = 0xff101214, PANEL = 0xff1c1f23, RAISED = 0xff292d32;
-        private static final int INK = 0xfff7f8fa, SUB = 0xffb6bec6, LIME = 0xffa6f432;
-        private static final int LINE = 0xff30353a, SHADE = 0xff18210f;
+        private static final int BG = 0xff0d100f, PANEL = 0xff1a201c, RAISED = 0xff29312b;
+        private static final int INK = 0xfff7faf7, SUB = 0xffc0cbc2, LIME = 0xffa6f432;
+        private static final int LINE = 0xff39443b, SHADE = 0xff23351b;
         private static final int F = -1, W = -2;
         private final MainActivity a = MainActivity.this;
         private final SharedPreferences prefs = getSharedPreferences("bincut_ui_2", MODE_PRIVATE);
@@ -45,11 +62,109 @@
         private final TextView[] navLabels = new TextView[5];
         private final Mark[] navIcons = new Mark[5];
         private LinearLayout bottom, languageBox, resultArea, sourceStrip;
+        private ScrollView editorBody;
+        private android.widget.Switch soundSwitch,voiceSwitch,captionSwitch;
+        private TextView modeLabel,capacity;
+        private String jobCopy="",resultCopy="";
+        private boolean processing,applying;
         private View editor;
         private boolean welcome, loaded, requestInFlight, leftForSettings;
         private int epoch;
         private String access;
         private final int pad = dp(20);
+        private volatile java.util.Map<Cut,String> reasons=java.util.Collections.emptyMap();
+
+        private double sample(java.util.List<Double> values,int t) {
+            if (values==null || t<0 || t>=values.size()) return 0;
+            Double v=values.get(t);
+            return v!=null && Double.isFinite(v) && v>0 ? v : 0;
+        }
+
+        // Blend the raw sample with its local median to reduce isolated audio spikes.
+        private double steady(java.util.List<Double> values,int t,int seconds) {
+            double x=sample(values,t);
+            if(t<=0 || t>=seconds-1) return x;
+            double l=sample(values,t-1),r=sample(values,t+1);
+            double median=Math.max(Math.min(l,x),Math.min(Math.max(l,x),r));
+            return 0.5*x+0.5*median;
+        }
+
+        // Use the engine's one-second measurements. Evidence belongs to the original
+        // Cut object, so an edited interval never inherits the old peak label.
+        private java.util.List<Cut> recommend(AudioAnalysis audio,int seconds,int length,int count,
+                                              boolean sound,boolean voice) {
+            java.util.List<Cut> cuts=new java.util.ArrayList<>();
+            java.util.IdentityHashMap<Cut,String> notes=new java.util.IdentityHashMap<>();
+            if(seconds<=0 || count<1 || length<1){ reasons=notes; return cuts; }
+            int width=Math.min(seconds,length), total=Math.min(count,seconds/width);
+            double voicePeak=0;
+            if(voice && audio!=null) for(int i=0;i<seconds;i++) voicePeak=Math.max(voicePeak,steady(audio.voiceActivity,i,seconds));
+            boolean speech=voice && voicePeak>=0.015;
+            java.util.List<Double> signal=audio==null?null:(speech?audio.voiceActivity:audio.loudness);
+            int windows=seconds-width+1;
+            double[] weights=new double[windows];
+            double highest=0, lowest=Double.POSITIVE_INFINITY;
+            if(speech || sound) {
+                double sum=0;
+                java.util.ArrayDeque<Integer> peaks=new java.util.ArrayDeque<>();
+                for(int t=0;t<seconds;t++) {
+                    double v=steady(signal,t,seconds);
+                    sum+=v;
+                    if(t>=width) sum-=steady(signal,t-width,seconds);
+                    while(!peaks.isEmpty() && peaks.peekFirst()<=t-width) peaks.removeFirst();
+                    while(!peaks.isEmpty() && steady(signal,peaks.peekLast(),seconds)<v) peaks.removeLast();
+                    peaks.addLast(t);
+                    if(t+1<width)continue;
+                    double mean=Math.max(0,sum/width),peak=steady(signal,peaks.peekFirst(),seconds);
+                    double value=0.9*mean+0.1*peak;
+                    weights[t-width+1]=value;
+                    highest=Math.max(highest,value); lowest=Math.min(lowest,value);
+                }
+            }
+            if(highest<=0 || highest-lowest<=highest*1e-6) {
+                String why=!(sound||voice)?"전체 길이에 고르게 배치":
+                    voice && !speech && !sound?"말소리 신호가 약해 고르게 배치":
+                    "구간별 소리 차이가 작아 고르게 배치";
+                for(int i=0;i<total;i++) {
+                    int start=(int)Math.round((i+0.5)*seconds/total-width/2.0);
+                    Cut c=new Cut(start,width,0); cuts.add(c); notes.put(c,why);
+                }
+            } else {
+                // Select a full, non-overlapping set rather than picking a single
+                // middle peak that blocks two neighbouring clips. O(seconds * count).
+                double[] last=new double[seconds+1],next=new double[seconds+1];
+                java.util.BitSet[] take=new java.util.BitSet[total+1];
+                for(int k=1;k<=total;k++) {
+                    take[k]=new java.util.BitSet(seconds+1);
+                    java.util.Arrays.fill(next,Double.NEGATIVE_INFINITY);
+                    double center=(k-0.5)*seconds/total;
+                    for(int end=k*width;end<=seconds;end++) {
+                        int start=end-width;
+                        double tie=Math.abs(start+width/2.0-center)/seconds;
+                        double gain=last[start]+weights[start]/highest-tie*0.08;
+                        if(gain>next[end-1]) { next[end]=gain; take[k].set(end); }
+                        else next[end]=next[end-1];
+                    }
+                    double[] swap=last; last=next; next=swap;
+                }
+                int end=seconds;
+                for(int k=total;k>=1;k--) {
+                    end=take[k].previousSetBit(end);
+                    int start=end-width,peak=start;
+                    for(int t=start+1;t<end;t++) if(sample(signal,t)>sample(signal,peak)) peak=t;
+                    Cut c=new Cut(start,width,weights[start]); cuts.add(c);
+                    String why=sample(signal,peak)<=0?"이 구간에서 뚜렷한 신호를 찾지 못했어요":
+                        (speech?"말소리 추정치 최고점":voice?"말소리 신호가 약해 음량 기준":"음량 최고점")
+                            +"  ·  원본 "+formatDuration(peak);
+                    notes.put(c,why); end=start;
+                }
+                cuts.sort((x,y)->{
+                    int byScore=Double.compare(y.score,x.score);
+                    return byScore==0?Integer.compare(x.startSeconds,y.startSeconds):byScore;
+                });
+            }
+            reasons=notes; return cuts;
+        }
 
         private int d(int value) { return dp(value); }
         private LinearLayout.LayoutParams lp(int width, int height) {
@@ -108,7 +223,7 @@
             touch(b,0,18,fn); return b;
         }
         private void heading(LinearLayout p,String title) {
-            TextView h=type(title,15,SUB,true); h.setAccessibilityHeading(true);
+            TextView h=type(title,18,INK,true); h.setAccessibilityHeading(true);
             h.setPadding(0,d(20),0,d(8)); p.addView(h,lp(F,W));
         }
         private ScrollView scroll(LinearLayout content) {
@@ -239,6 +354,7 @@
         }
         private void show(int id) {
             if (welcome || id < 0 || id >= tabs.length) return;
+            if (selectedTab==2 && id!=2) rememberDraft();
             selectedTab=id; int token=++epoch;
             if (android.os.Build.VERSION.SDK_INT>=33) updateSystemBack();
             backBar.removeAllViews(); backBar.setVisibility(View.VISIBLE);
@@ -255,6 +371,8 @@
             for (int i=0;i<5;i++) {
                 int tint=i==id?LIME:SUB;
                 navCells[i].setSelected(i==id); navLabels[i].setTextColor(tint);
+                navLabels[i].setBackgroundColor(0);
+                navIcons[i].setBackground(i==id?shape(SHADE,12):null);
                 navIcons[i].tint=tint; navIcons[i].invalidate();
             }
             tabHost.removeAllViews();
@@ -265,16 +383,20 @@
             tabHost.addView(root,new FrameLayout.LayoutParams(F,F)); appRoot.requestApplyInsets();
         }
         private View feature() {
-            LinearLayout card=col(); touch(card,LIME,23,()->{
+            LinearLayout card=col(); touch(card,PANEL,23,()->{
                 if (isRunning) switchTab(2); else chooseVideo();
             });
-            card.setPadding(pad,d(18),pad,d(19));
+            card.setPadding(pad,d(18),pad,d(18));
             LinearLayout top=line();
-            top.addView(mark("film",BG),lp(d(29),d(29)));
-            top.addView(new View(a),fill()); top.addView(mark("arrow",BG),lp(d(27),d(27)));
-            card.addView(top,lp(F,W)); gap(card,24);
-            card.addView(type(isRunning?"편집으로 돌아가기":"새 숏폼 만들기",24,BG,true),lp(F,W));
-            gap(card,3); card.addView(type(isRunning?processingStage:"파일에서 동영상 선택",15,0xff34451b,false),lp(F,W));
+            top.addView(mark("film",LIME),lp(d(26),d(26))); gap(top,8);
+            top.addView(type("숏폼 제작",14,LIME,true),fill());
+            card.addView(top,lp(F,W)); gap(card,12);
+            card.addView(type(isRunning?"편집으로 돌아가기":"새 숏폼 만들기",26,INK,true),lp(F,W));
+            gap(card,4); card.addView(type(isRunning?processingStage:"긴 영상에서 하이라이트를 골라요",16,SUB,false),lp(F,W));
+            gap(card,16);
+            TextView cta=type(isRunning?"편집 계속하기":"동영상 선택   →",16,BG,true);
+            cta.setGravity(Gravity.CENTER); cta.setPadding(d(12),d(12),d(12),d(12));
+            cta.setBackground(shape(LIME,14)); card.addView(cta,lp(F,W));
             return card;
         }
         private final class Media {
@@ -294,7 +416,14 @@
             list.setDivider(null); list.setDividerHeight(0); list.setVerticalScrollBarEnabled(false);
             list.setClipToPadding(false); list.setPadding(0,0,0,d(12));
             LinearLayout top=col(); gap(top,8);
-            if(id==0) { top.addView(feature(),lp(F,W)); heading(top,"최근 작업"); }
+            if(id==0) {
+                top.addView(feature(),lp(F,W));
+                if (!isRunning && prefs.getBoolean("remember",true) && prefs.contains("draft")) {
+                    gap(top,12);
+                    top.addView(menu("edit","마지막 편집 이어하기","",this::resumeDraft),lp(F,W));
+                }
+                heading(top,"최근 작업");
+            }
             if(id==1) {
                 top.addView(action("파일에서 선택",false,()->chooseVideo()),lp(F,W)); gap(top,12);
                 if (!hasVideoLibraryPermission()) {
@@ -308,7 +437,10 @@
                     top.addView(menu("gallery","선택한 동영상만 표시","변경",this::manageAccess),lp(F,W));
                 }
             }
-            if(id==3 && !exportedSubtitles.isEmpty()) {
+            if(id==3 && !isRunning && !exportedVideos.isEmpty()) {
+                top.addView(menu("share","최근 완성본 게시 준비",exportedVideos.size()+"편",this::preparePost),lp(F,W)); gap(top,12);
+            }
+            if(id==3 && !exportedSubtitles.isEmpty() && !isRunning) {
                 top.addView(menu("text","최근 자막 공유","SRT",()->shareSubtitles()),lp(F,W)); gap(top,12);
             }
             TextView status=type("불러오는 중…",15,SUB,false); status.setPadding(0,d(12),0,d(18));
@@ -382,9 +514,11 @@
             row.addView(detail,fill());
             if(id!=1) row.addView(iconButton("more",m.name+" 작업",()->{
                 new android.app.AlertDialog.Builder(a).setTitle(m.name)
-                    .setItems(m.video?new String[]{"공유","다시 편집"}:new String[]{"공유"},(dialog,which)->{
+                    .setItems(m.video?new String[]{"공유","다시 편집","표지 만들기"}:new String[]{"공유"},(dialog,which)->{
                         if(which==0) shareSingleMedia(m.uri,m.video?"영상 공유":"사진 공유");
-                        else openEditorWithVideo(m.uri,m.name);
+                        else if(which==1) openEditorWithVideo(m.uri,m.name);
+                        else if(isRunning) hint("편집이 끝나면 표지를 만들 수 있어요.");
+                        else new CoverPicker(m.uri).open();
                     }).show();
             }),lp(d(48),W));
             return row;
@@ -409,6 +543,14 @@
             heading(p,"MY");
             menuRow(p,"person","기본 크레딧","",this::rename);
             menuRow(p,"folder","저장 위치","",this::folders);
+            LinearLayout memory=group(p);
+            toggle(memory,"마지막 편집 기억",prefs.getBoolean("remember",true),(v,on)->{
+                SharedPreferences.Editor db=prefs.edit().putBoolean("remember",on);
+                if(!on) db.remove("draft");
+                db.apply();
+                if(on) rememberDraft();
+                else hint("이어하기 기록을 지웠어요. 원본과 완성본은 유지됩니다.");
+            });
             heading(p,"설정");
             menuRow(p,"shield","동영상 접근",accessLabel(),this::manageAccess);
             menuRow(p,"text","글자 크기","휴대폰 설정",this::displaySettings);
@@ -430,13 +572,14 @@
                 }).show();
         }
         private void folders() {
+            String[] paths={"Movies/BinCut","Download/BinCut/Subtitles","Pictures/BinCut"};
             new android.app.AlertDialog.Builder(a).setTitle("저장 위치")
-                .setItems(new String[]{"영상   Movies/BinCut","자막   Download/BinCut/Subtitles"},(dlg,i)->{
+                .setItems(new String[]{"영상   "+paths[0],"자막   "+paths[1],"표지   "+paths[2]},(dlg,i)->{
                     android.net.Uri path=android.provider.DocumentsContract.buildDocumentUri(
-                        "com.android.externalstorage.documents","primary:"+(i==0?"Movies/BinCut":"Download/BinCut/Subtitles"));
+                        "com.android.externalstorage.documents","primary:"+paths[i]);
                     if(!launch(new android.content.Intent(android.content.Intent.ACTION_VIEW)
                        .setDataAndType(path,android.provider.DocumentsContract.Document.MIME_TYPE_DIR)))
-                        hint("파일 앱에서 "+(i==0?"Movies/BinCut":"Download/BinCut/Subtitles")+" 폴더를 열어 주세요.");
+                        hint("파일 앱에서 "+paths[i]+" 폴더를 열어 주세요.");
                 }).show();
         }
         private void about() {
@@ -476,7 +619,7 @@
             v.setGravity(large()?Gravity.START|Gravity.CENTER_VERTICAL:Gravity.END|Gravity.CENTER_VERTICAL);
             r.addView(v,large()?lp(F,W):lp(W,W)); host.addView(r,lp(F,W)); return v;
         }
-        private void toggle(LinearLayout host,String name,boolean initial,android.widget.CompoundButton.OnCheckedChangeListener change) {
+        private android.widget.Switch toggle(LinearLayout host,String name,boolean initial,android.widget.CompoundButton.OnCheckedChangeListener change) {
             android.widget.Switch sw=new android.widget.Switch(a); sw.setText(name); sw.setTextColor(INK);
             sw.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,16); sw.setSwitchPadding(d(12));
             sw.setMinHeight(d(58)); sw.setPadding(0,d(8),0,d(8)); sw.setChecked(initial);
@@ -484,6 +627,7 @@
             sw.setThumbTintList(new android.content.res.ColorStateList(states,new int[]{LIME,0xffced1d7}));
             sw.setTrackTintList(new android.content.res.ColorStateList(states,new int[]{0xff577431,0xff525961}));
             sw.setOnCheckedChangeListener(change); host.addView(sw,lp(F,W));
+            return sw;
         }
         private LinearLayout fold(LinearLayout host,String label) {
             LinearLayout section=col(); section.setVisibility(View.GONE);
@@ -499,9 +643,295 @@
             gap(host,12); host.addView(r,lp(F,W)); section.setPadding(0,d(6),0,0);
             host.addView(section,lp(F,W)); return group(section);
         }
+        private String modeName() {
+            if(clipLengthSeconds==15 && clipCount==3 && prioritizeSound && !prioritizeVoice) return "게임";
+            if(clipLengthSeconds==20 && clipCount==3 && !prioritizeSound && !prioritizeVoice) return "여행";
+            if(clipLengthSeconds==30 && clipCount==2 && prioritizeSound && prioritizeVoice) return "말 중심";
+            return "직접 설정";
+        }
+        private void refreshPlan() {
+            if(modeLabel==null || capacity==null || applying)return;
+            modeLabel.setText(modeName()+"  ▾");
+            int span=Math.max(1,Math.min(clipLengthSeconds,sourceDurationSeconds));
+            int possible=Math.min(clipCount,sourceDurationSeconds/span);
+            boolean shorter=span<clipLengthSeconds || possible<clipCount;
+            capacity.setVisibility(sourceDurationSeconds>=10 && shorter?View.VISIBLE:View.GONE);
+            if(shorter && sourceDurationSeconds>=10)
+                capacity.setText("원본 길이에 맞춰 "+formatClipLength(span)+"씩 "+possible+"편을 추천해요.");
+        }
+        private void quickSettings() {
+            if(isRunning){hint("편집이 끝난 뒤 설정을 바꿀 수 있어요.");return;}
+            java.util.List<String> rows=new java.util.ArrayList<>();
+            rows.add("게임  ·  15초 × 3편  ·  큰 소리");
+            rows.add("여행  ·  20초 × 3편  ·  고르게");
+            rows.add("말 중심  ·  30초 × 2편  ·  말소리");
+            rows.add("현재 설정을 내 설정으로 저장");
+            if(prefs.contains("preset")) rows.add("내 설정 불러오기");
+            new android.app.AlertDialog.Builder(a).setTitle("빠른 설정")
+                .setItems(rows.toArray(new String[0]),(dlg,i)->{
+                    if(i==3) {
+                        if(storePlan(false))hint("길이·개수·추천 기준과 자막 설정을 저장했어요.");
+                        return;
+                    }
+                    if(i==4) {
+                        org.json.JSONObject saved=readPlan("preset");
+                        if(saved!=null) applyPlan(saved);
+                        return;
+                    }
+                    applyOptions(new int[]{15,20,30}[i],i==2?2:3,i!=1,i==2,createSubtitles);
+                }).setNegativeButton("닫기",null).show();
+        }
+        private void applyOptions(int length,int count,boolean sound,boolean voice,boolean captions) {
+            applying=true;
+            try {
+                clipLengthSeconds=Math.max(10,Math.min(300,length));
+                clipCount=Math.max(1,Math.min(20,count));
+                prioritizeSound=sound; prioritizeVoice=voice; createSubtitles=captions;
+                if(editor==null)return;
+                durationValueView.setText(formatClipLength(clipLengthSeconds)+"  ▾");
+                countValueView.setText(String.valueOf(clipCount));
+                soundSwitch.setChecked(sound); voiceSwitch.setChecked(voice); captionSwitch.setChecked(captions);
+                languageBox.setVisibility(captions?View.VISIBLE:View.GONE);
+                speechLanguageView.setText(speechLanguageName(speechLanguage)+"  ▾");
+                targetLanguageView.setText(targetLanguageName(targetLanguage)+"  ▾");
+            } finally { applying=false; refreshPlan(); }
+        }
+        private boolean storePlan(boolean draft) {
+            try {
+                org.json.JSONObject plan=new org.json.JSONObject()
+                    .put("length",clipLengthSeconds).put("count",clipCount).put("voice",prioritizeVoice)
+                    .put("sound",prioritizeSound).put("caps",createSubtitles)
+                    .put("speech",speechLanguage).put("target",targetLanguage);
+                if(draft) {
+                    plan.put("uri",sourceUri.toString()).put("name",sourceName)
+                        .put("title",titleInput.getText().toString()).put("credit",watermarkInput.getText().toString())
+                        .put("position",watermarkPosition).put("badge",topicBadgeMode).put("badgeValue",topicBadgeValue);
+                }
+                prefs.edit().putString(draft?"draft":"preset",plan.toString()).apply();
+                return true;
+            } catch(org.json.JSONException e){if(!draft)hint("설정을 저장하지 못했어요.");return false;}
+        }
+        private org.json.JSONObject readPlan(String key) {
+            try {return new org.json.JSONObject(prefs.getString(key,"")); }
+            catch(org.json.JSONException e){
+                prefs.edit().remove(key).apply(); hint("기록을 읽을 수 없어요. 다시 선택해 주세요.");return null;
+            }
+        }
+        private void applyPlan(org.json.JSONObject plan) {
+            speechLanguage=plan.optString("speech",speechLanguage);
+            targetLanguage=plan.optString("target",targetLanguage);
+            applyOptions(plan.optInt("length",clipLengthSeconds),plan.optInt("count",clipCount),
+                plan.optBoolean("sound",prioritizeSound),plan.optBoolean("voice",prioritizeVoice),
+                plan.optBoolean("caps",createSubtitles));
+        }
+        private void rememberDraft() {
+            if(prefs.getBoolean("remember",true) && editor!=null && sourceUri!=null && sourceDurationSeconds>=10)
+                storePlan(true);
+        }
+        private void resumeDraft() {
+            if(isRunning || (editor!=null && sourceUri!=null && sourceDurationSeconds>=10)){switchTab(2);return;}
+            org.json.JSONObject draft=readPlan("draft");
+            if(draft==null){show(0);return;}
+            android.net.Uri uri=android.net.Uri.parse(draft.optString("uri",""));
+            final int ticket=epoch;
+            worker.execute(()->{
+                boolean ok=false;
+                if("content".equals(uri.getScheme())) {
+                    try(android.content.res.AssetFileDescriptor fd=getContentResolver().openAssetFileDescriptor(uri,"r")){
+                        ok=fd!=null;
+                    } catch(java.io.IOException|RuntimeException ignored){}
+                }
+                final boolean readable=ok;
+                runOnUiThread(()->{
+                    if(ticket!=epoch || isFinishing() || activityDestroyed || isRunning)return;
+                    if(!readable) {
+                        new android.app.AlertDialog.Builder(a).setTitle("원본을 다시 선택해 주세요")
+                            .setMessage("영상이 이동했거나 접근 권한이 바뀌었어요. 편집 설정은 다시 쓸 수 있어요.")
+                            .setPositiveButton("다시 선택",(dlg,i)->{restoreDraft(draft);chooseVideo();})
+                            .setNeutralButton("기록 지우기",(dlg,i)->{prefs.edit().remove("draft").apply();show(0);})
+                            .setNegativeButton("취소",null).show();return;
+                    }
+                    restoreDraft(draft);
+                    openEditorWithVideo(uri,draft.optString("name","선택한 영상"));
+                });
+            });
+        }
+        private void restoreDraft(org.json.JSONObject draft) {
+            topicBadgeMode=draft.optString("badge",topicBadgeMode);
+            topicBadgeValue=draft.optString("badgeValue",topicBadgeValue);
+            watermarkPosition=draft.optString("position",watermarkPosition);
+            applyPlan(draft);
+            if(editor==null) editor=editorPage();
+            titleInput.setText(draft.optString("title","BinCut 하이라이트"));
+            watermarkInput.setText(draft.optString("credit",prefs.getString("credit","@BinCut")));
+            watermarkPositionView.setText(watermarkPosition+"  ▾");
+            topicBadgeView.setText(topicBadgeSummary());
+        }
+        private final class CoverPicker {
+            private final android.net.Uri video;
+            private final ImageView preview=new ImageView(a);
+            private final android.widget.SeekBar timeline=new android.widget.SeekBar(a);
+            private final TextView info=type("",14,SUB,false);
+            private android.app.AlertDialog dialog;
+            private Button saveCover;
+            private android.graphics.Bitmap frame;
+            private volatile int request;
+            private long duration;
+            CoverPicker(android.net.Uri video){this.video=video;}
+            void open() {
+                LinearLayout content=col();content.setBackgroundColor(PANEL);
+                content.setPadding(pad,d(12),pad,d(16));
+                preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                preview.setBackground(shape(BG,12)); preview.setContentDescription("저장할 표지");
+                content.addView(preview,lp(F,Math.min(d(285),getResources().getDisplayMetrics().heightPixels/3)));
+                gap(content,10);content.addView(info,lp(F,W));
+                timeline.setMax(1000); timeline.setProgress(200);
+                timeline.setContentDescription("표지로 쓸 장면 선택");
+                timeline.setProgressTintList(android.content.res.ColorStateList.valueOf(LIME));
+                timeline.setThumbTintList(android.content.res.ColorStateList.valueOf(LIME));
+                content.addView(timeline,lp(F,d(48)));
+                saveCover=action("JPG 표지 저장",true,this::saveFrame);
+                content.addView(saveCover,lp(F,W));
+                timeline.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener(){
+                    public void onProgressChanged(android.widget.SeekBar bar,int value,boolean user){
+                        if(!user)return;
+                        saveCover.setEnabled(false); request++;
+                        info.setText(position(duration,value)+"  ·  장면 선택 중");
+                        bar.removeCallbacks(decode); bar.postDelayed(decode,180);
+                    }
+                    public void onStartTrackingTouch(android.widget.SeekBar bar){}
+                    public void onStopTrackingTouch(android.widget.SeekBar bar){bar.removeCallbacks(decode);decode.run();}
+                });
+                dialog=new android.app.AlertDialog.Builder(a).setTitle("표지 만들기").setView(scroll(content))
+                        .setNegativeButton("닫기",null).create();
+                dialog.setOnDismissListener(dlg->{request++;timeline.removeCallbacks(decode);preview.setImageDrawable(null);frame=null;});
+                dialog.show(); decode.run();
+            }
+            private String position(long ms,int value){
+                return String.format(java.util.Locale.KOREA,"%.1f초 / %.1f초",ms*value/1000000.0,ms/1000.0);
+            }
+            private final Runnable decode=()->loadFrame(timeline.getProgress());
+            private void loadFrame(int value) {
+                int ticket=++request;
+                saveCover.setEnabled(false); info.setText("장면을 불러오는 중…");
+                worker.execute(()->{
+                    if(ticket!=request)return;
+                    long ms=0; android.graphics.Bitmap image=null;
+                    try {
+                        android.media.MediaMetadataRetriever reader=new android.media.MediaMetadataRetriever();
+                        try {
+                            reader.setDataSource(a,video);
+                            ms=Long.parseLong(reader.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION));
+                            if(ms>0)image=reader.getScaledFrameAtTime(Math.min(ms*value,Math.max(0,ms-1)*1000),
+                                android.media.MediaMetadataRetriever.OPTION_CLOSEST,1080,1920);
+                        } finally {reader.release();}
+                    } catch(Exception ignored){}
+                    final android.graphics.Bitmap loaded=image; final long length=ms;
+                    runOnUiThread(()->{
+                        if(ticket!=request || activityDestroyed || isFinishing() || !dialog.isShowing()){
+                            if(loaded!=null)loaded.recycle();return;
+                        }
+                        duration=length; frame=loaded; preview.setImageBitmap(loaded);
+                        info.setText(loaded==null?"이 장면을 열 수 없어요. 다른 위치를 골라 주세요.":position(length,value));
+                        saveCover.setEnabled(loaded!=null);
+                    });
+                });
+            }
+            private void saveFrame() {
+                final android.graphics.Bitmap image=frame;
+                if(image==null)return;
+                saveCover.setEnabled(false);timeline.setEnabled(false);info.setText("저장 중…");
+                worker.execute(()->{
+                    android.content.ContentResolver resolver=getContentResolver();
+                    android.net.Uri item=null; boolean saved=false;
+                    try {
+                        android.content.ContentValues values=new android.content.ContentValues();
+                        values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME,"BinCut_"+System.currentTimeMillis()+".jpg");
+                        values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE,"image/jpeg");
+                        values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,"Pictures/BinCut");
+                        values.put(android.provider.MediaStore.MediaColumns.IS_PENDING,1);
+                        item=resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);
+                        if(item==null)throw new java.io.IOException();
+                        try(java.io.OutputStream out=resolver.openOutputStream(item)){
+                            if(out==null || !image.compress(android.graphics.Bitmap.CompressFormat.JPEG,94,out))
+                                throw new java.io.IOException();
+                        }
+                        values.clear();values.put(android.provider.MediaStore.MediaColumns.IS_PENDING,0);
+                        saved=resolver.update(item,values,null,null)==1;
+                    } catch(java.io.IOException|RuntimeException ignored){}
+                    if(!saved && item!=null)try{resolver.delete(item,null,null);}catch(RuntimeException ignored){}
+                    final boolean ok=saved;
+                    runOnUiThread(()->{
+                        if(activityDestroyed || isFinishing())return;
+                        if(ok){if(dialog.isShowing())dialog.dismiss();hint("Pictures/BinCut에 표지를 저장했어요.");}
+                        else if(dialog.isShowing()){
+                            info.setText("저장하지 못했어요. 남은 공간을 확인해 주세요.");
+                            timeline.setEnabled(true);saveCover.setEnabled(true);
+                        } else hint("표지를 저장하지 못했어요.");
+                    });
+                });
+            }
+        }
+        private String postText() {
+            String title=titleInput.getText().toString().trim();
+            String credit=watermarkInput.getText().toString().trim();
+            String mode=modeName();
+            String tags=mode.equals("게임")?"#게임 #하이라이트 #숏폼":mode.equals("여행")?"#여행 #여행기록 #숏폼":"#숏폼";
+            if(credit.equals("@BinCut"))credit="";
+            return (title.isEmpty()?"":title+"\n")+(credit.isEmpty()?"":credit+"\n")+"\n"+tags;
+        }
+        private void preparePost() {
+            if(isRunning || exportedVideos.isEmpty()){ hint("완성한 영상이 없어요.");return; }
+            LinearLayout content=col(); content.setBackgroundColor(PANEL);
+            content.setPadding(pad,d(14),pad,d(16));
+            content.addView(type("영상 "+exportedVideos.size()+"편과 함께 보낼 문구",15,INK,true),lp(F,W));
+            gap(content,10);
+            EditText copy=field(resultCopy,"게시 문구");
+            copy.setSingleLine(false); copy.setMinLines(3); copy.setMaxLines(7);
+            copy.setGravity(Gravity.TOP|Gravity.START);
+            copy.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_ENTER_ACTION);
+            content.addView(copy,lp(F,W));
+            android.widget.Switch subs=toggle(content,"SRT 자막 "+exportedSubtitles.size()+"개 포함",false,(v,on)->{});
+            if(exportedSubtitles.isEmpty())subs.setVisibility(View.GONE);
+            gap(content,10);
+            content.addView(action("문구 복사",false,()->{
+                resultCopy=copy.getText().toString().trim();
+                if(resultCopy.isEmpty()){hint("먼저 문구를 입력해 주세요.");return;}
+                android.content.ClipboardManager clipboard=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("BinCut",resultCopy));
+                if(android.os.Build.VERSION.SDK_INT<33) hint("문구를 복사했어요.");
+            }),lp(F,W));
+            gap(content,10);
+            content.addView(type("받는 앱에 따라 문구나 자막 파일이 빠질 수 있어요.",13,SUB,false),lp(F,W));
+            android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(a).setTitle("게시 준비")
+                .setView(scroll(content)).setPositiveButton("공유 앱 선택",(dlg,i)->
+                    sharePost(copy.getText().toString().trim(),subs.isChecked()))
+                .setNegativeButton("닫기",null).create();
+            dialog.setOnDismissListener(dlg->resultCopy=copy.getText().toString().trim());
+            dialog.show();
+        }
+        private void sharePost(String copy,boolean subtitles) {
+            java.util.ArrayList<android.net.Uri> files=new java.util.ArrayList<>(exportedVideos);
+            if(files.isEmpty() || isRunning)return;
+            if(subtitles)files.addAll(exportedSubtitles);
+            boolean many=files.size()>1;
+            android.content.Intent send=new android.content.Intent(many?android.content.Intent.ACTION_SEND_MULTIPLE:
+                    android.content.Intent.ACTION_SEND);
+            send.setType(subtitles?"*/*":"video/mp4");
+            if(!copy.isEmpty())send.putExtra(android.content.Intent.EXTRA_TEXT,copy);
+            if(many)send.putParcelableArrayListExtra(android.content.Intent.EXTRA_STREAM,files);
+            else send.putExtra(android.content.Intent.EXTRA_STREAM,files.get(0));
+            android.content.ClipData grants=new android.content.ClipData("BinCut",new String[]{send.getType()},
+                new android.content.ClipData.Item(files.get(0)));
+            for(int i=1;i<files.size();i++)grants.addItem(new android.content.ClipData.Item(files.get(i)));
+            send.setClipData(grants);
+            send.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            try {startActivity(android.content.Intent.createChooser(send,"완성본 공유"));}
+            catch(RuntimeException e){hint("이 파일을 함께 보낼 수 없어요. 영상과 자막을 따로 공유해 주세요.");}
+        }
         private View editorPage() {
             LinearLayout shell=col(); page=col(); page.setPadding(pad,d(8),pad,d(18));
-            ScrollView body=scroll(page); shell.addView(body,grow());
+            editorBody=scroll(page); shell.addView(editorBody,grow());
             sourceStrip=line(); sourceStrip.setPadding(d(12),d(12),d(6),d(12));
             sourceStrip.setBackground(shape(PANEL,18));
             thumbnailView=new ImageView(a); thumbnailView.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -515,8 +945,10 @@
             sourceStrip.addView(iconButton("change","동영상 변경",()->{
                 if(!isRunning)chooseVideo(); else hint("편집이 끝나면 영상을 변경할 수 있어요.");
             }),lp(d(48),W)); page.addView(sourceStrip,lp(F,W));
-            heading(page,"클립");
+            heading(page,"영상 설정");
             LinearLayout basic=group(page);
+            modeLabel=setting(basic,"빠른 설정",modeName()+"  ▾",this::quickSettings);
+            rule(basic);
             durationValueView=setting(basic,"길이",formatClipLength(clipLengthSeconds)+"  ▾",()->showDurationPicker());
             rule(basic);
             LinearLayout number=box(large()); number.setPadding(0,d(5),0,d(5));
@@ -528,9 +960,11 @@
             step.addView(countValueView,lp(W,W));
             step.addView(iconButton("plus","한 편 늘리기",()->updateCount(1)),lp(d(48),W));
             number.addView(step,lp(W,W)); basic.addView(number,lp(F,W));
-            gap(page,12);
+            capacity=type("",14,SUB,false); capacity.setPadding(0,0,0,d(10));
+            basic.addView(capacity,lp(F,W));
+            heading(page,"자막 설정");
             LinearLayout captions=group(page); languageBox=col();
-            toggle(captions,"자동 자막",createSubtitles,(v,on)->{
+            captionSwitch=toggle(captions,"자동 자막",createSubtitles,(v,on)->{
                 createSubtitles=on; languageBox.setVisibility(on?View.VISIBLE:View.GONE);
             });
             captions.addView(languageBox,lp(F,W)); rule(languageBox);
@@ -539,6 +973,7 @@
             TextView note=type("영상에 자막을 입히고 SRT도 저장해요. 처음에는 음성 모델을 내려받아요.",14,SUB,false);
             note.setPadding(0,0,0,d(12)); languageBox.addView(note,lp(F,W));
             languageBox.setVisibility(createSubtitles?View.VISIBLE:View.GONE);
+            heading(page,"추가 설정");
             LinearLayout style=fold(page,"제목·배지·크레딧");
             heading(style,"숏폼 제목"); titleInput=field("BinCut 하이라이트","숏폼 제목"); style.addView(titleInput,lp(F,W));
             topicBadgeView=setting(style,"상단 배지",topicBadgeSummary(),()->showTopicBadgePicker());
@@ -546,13 +981,16 @@
             watermarkInput=field(prefs.getString("credit","@BinCut"),"크레딧"); style.addView(watermarkInput,lp(F,W));
             watermarkPositionView=setting(style,"표시 위치",watermarkPosition+"  ▾",()->showWatermarkPositionPicker());
             LinearLayout filters=fold(page,"장면 추천 기준");
-            toggle(filters,"소리가 큰 장면 우선",prioritizeSound,(v,on)->prioritizeSound=on);
-            rule(filters); toggle(filters,"말소리 우선",prioritizeVoice,(v,on)->prioritizeVoice=on);
+            soundSwitch=toggle(filters,"소리가 큰 장면 우선",prioritizeSound,(v,on)->{prioritizeSound=on;refreshPlan();});
+            rule(filters); voiceSwitch=toggle(filters,"말소리 우선",prioritizeVoice,(v,on)->{prioritizeVoice=on;refreshPlan();});
+            TextView criteria=type("둘 다 켜면 말소리를 먼저 찾고, 신호가 약하면 음량을 봐요. 둘 다 끄면 영상을 고르게 나눠요.",14,SUB,false);
+            criteria.setPadding(0,0,0,d(12));filters.addView(criteria,lp(F,W));
             resultArea=col(); page.addView(resultArea,lp(F,W)); heading(resultArea,"편집 결과");
             outputSummaryView=type("",14,SUB,false); resultArea.addView(outputSummaryView,lp(F,W));
-            gap(resultArea,10); shareButton=action("영상 공유",false,()->shareExports());
+            gap(resultArea,10); resultArea.addView(action("게시 준비",true,this::preparePost),lp(F,W));
+            gap(resultArea,6); shareButton=action("영상만 공유",false,()->shareExports());
             resultArea.addView(shareButton,lp(F,W)); gap(resultArea,6);
-            shareSubtitlesButton=action("자막 파일 공유",false,()->shareSubtitles());
+            shareSubtitlesButton=action("자막만 공유",false,()->shareSubtitles());
             resultArea.addView(shareSubtitlesButton,lp(F,W)); resultArea.setVisibility(View.GONE);
             LinearLayout dock=col(); rule(shell); dock.setPadding(pad,d(9),pad,d(10));
             statusView=type("",14,SUB,false); statusView.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -569,9 +1007,11 @@
             };
             statusView.addTextChangedListener(observer); outputSummaryView.addTextChangedListener(observer);
             sourceNameView.addTextChangedListener(observer); sourceMetaView.addTextChangedListener(observer);
+            countValueView.addTextChangedListener(observer); durationValueView.addTextChangedListener(observer);
             updateSourceCard(); syncEditor(); return shell;
         }
         private void syncEditor() {
+            refreshPlan();
             boolean chosen=sourceUri!=null;
             sourceStrip.setVisibility(chosen?View.VISIBLE:View.GONE);
             editButton.setText(!chosen?"영상 선택":isRunning?"편집 중…":"스토리 구간 선택");
@@ -581,10 +1021,17 @@
             boolean quiet=status.isEmpty() || status.startsWith("영상이 준비되었습니다");
             statusView.setVisibility(quiet?View.GONE:View.VISIBLE);
             boolean finished=!isRunning && !exportedVideos.isEmpty();
+            if(isRunning && !processing)jobCopy=postText();
+            if(finished && processing) {
+                resultCopy=jobCopy;
+                editorBody.post(()->{if(selectedTab==2 && !isRunning)editorBody.fullScroll(View.FOCUS_DOWN);});
+            }
+            processing=isRunning;
             resultArea.setVisibility(finished?View.VISIBLE:View.GONE);
             shareSubtitlesButton.setVisibility(exportedSubtitles.isEmpty()?View.GONE:View.VISIBLE);
         }
         private void save(Bundle state) {
+            state.putString("bc.post",resultCopy);
             state.putInt("bc.tab",selectedTab); state.putParcelable("bc.uri",sourceUri);
             state.putString("bc.name",sourceName); state.putInt("bc.length",clipLengthSeconds); state.putInt("bc.count",clipCount);
             state.putBoolean("bc.sound",prioritizeSound); state.putBoolean("bc.voice",prioritizeVoice);
@@ -599,6 +1046,7 @@
         }
         private void restore(Bundle state) {
             if(!state.containsKey("bc.tab") || welcome)return;
+            resultCopy=state.getString("bc.post","");
             clipLengthSeconds=state.getInt("bc.length",clipLengthSeconds); clipCount=state.getInt("bc.count",clipCount);
             prioritizeSound=state.getBoolean("bc.sound",prioritizeSound); prioritizeVoice=state.getBoolean("bc.voice",prioritizeVoice);
             createSubtitles=state.getBoolean("bc.captions",createSubtitles);

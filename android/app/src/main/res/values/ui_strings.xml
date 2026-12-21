@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_0" formatted="false">Home</string>
+    <string name="ui_1" formatted="false">Gallery</string>
+    <string name="ui_2" formatted="false">Edit</string>
+    <string name="ui_3" formatted="false">Projects</string>
+    <string name="ui_4" formatted="false">More</string>
+    <string name="ui_5" formatted="false">Select a video?</string>
+    <string name="ui_6" formatted="false">Choose a video to edit in the file picker.</string>
+    <string name="ui_7" formatted="false">BinCut can open only the videos you select.</string>
+    <string name="ui_8" formatted="false">Skip</string>
+    <string name="ui_9" formatted="false">Back</string>
+    <string name="ui_10" formatted="false">Video editor</string>
+    <string name="ui_11" formatted="false">My projects</string>
+    <string name="ui_12" formatted="false">Refresh</string>
+    <string name="ui_13" formatted="false">Share a photo or video</string>
+    <string name="ui_14" formatted="false">Short video maker</string>
+    <string name="ui_15" formatted="false">Return to editing</string>
+    <string name="ui_16" formatted="false">Create a short video</string>
+    <string name="ui_17" formatted="false">Find highlights in a long video</string>
+    <string name="ui_18" formatted="false">Continue editing</string>
+    <string name="ui_19" formatted="false">Select video   →</string>
+    <string name="ui_20" formatted="false">Recent activity</string>
+    <string name="ui_21" formatted="false">Choose a file</string>
+    <string name="ui_22" formatted="false">Share recent subtitles</string>
+    <string name="ui_23" formatted="false">Loading…</string>
+    <string name="ui_24" formatted="false">Video</string>
+    <string name="ui_25" formatted="false">Photo</string>
+    <string name="ui_26" formatted="false">Recently saved</string>
+    <string name="ui_27" formatted="false">Could not load the list. Try again later.</string>
+    <string name="ui_28" formatted="false">Videos you edit or share appear here.</string>
+    <string name="ui_29" formatted="false">No videos to show.</string>
+    <string name="ui_30" formatted="false">Your saved short videos appear here.</string>
+    <string name="ui_31" formatted="false">Share</string>
+    <string name="ui_32" formatted="false">Edit again</string>
+    <string name="ui_33" formatted="false">Share video</string>
+    <string name="ui_34" formatted="false">Share photo</string>
+    <string name="ui_35" formatted="false">Default credit</string>
+    <string name="ui_36" formatted="false">Save location</string>
+    <string name="ui_37" formatted="false">Settings</string>
+    <string name="ui_38" formatted="false">Select video</string>
+    <string name="ui_39" formatted="false">File picker</string>
+    <string name="ui_40" formatted="false">Text size</string>
+    <string name="ui_41" formatted="false">Phone settings</string>
+    <string name="ui_42" formatted="false">About the app</string>
+    <string name="ui_43" formatted="false">Privacy policy</string>
+    <string name="ui_44" formatted="false">Could not open the privacy policy.</string>
+    <string name="ui_45" formatted="false">\@Channel name</string>
+    <string name="ui_46" formatted="false">Enter the channel name to use when editing.</string>
+    <string name="ui_47" formatted="false">Cancel</string>
+    <string name="ui_48" formatted="false">Save</string>
+    <string name="ui_49" formatted="false">Close</string>
+    <string name="ui_50" formatted="false">Apply</string>
+    <string name="ui_51" formatted="false">OK</string>
+    <string name="ui_52" formatted="false">Video   Movies/BinCut</string>
+    <string name="ui_53" formatted="false">Subtitles   Download/BinCut/Subtitles</string>
+    <string name="ui_54" formatted="false">The original stays intact. Edited videos are saved to your device.</string>
+    <string name="ui_55" formatted="false">Save error log</string>
+    <string name="ui_56" formatted="false">Change video</string>
+    <string name="ui_57" formatted="false">You can change the video when editing finishes.</string>
+    <string name="ui_58" formatted="false">Clean up long videos · Find still sections</string>
+    <string name="ui_59" formatted="false">Short video settings</string>
+    <string name="ui_60" formatted="false">Length</string>
+    <string name="ui_61" formatted="false">Count</string>
+    <string name="ui_62" formatted="false">Decrease count</string>
+    <string name="ui_63" formatted="false">Increase count</string>
+    <string name="ui_64" formatted="false">Subtitle settings</string>
+    <string name="ui_65" formatted="false">Automatic subtitles</string>
+    <string name="ui_66" formatted="false">Speech language</string>
+    <string name="ui_67" formatted="false">Subtitle language</string>
+    <string name="ui_68" formatted="false">Add subtitles to the video and save an SRT file. The speech model is downloaded the first time.</string>
+    <string name="ui_69" formatted="false">More settings</string>
+    <string name="ui_70" formatted="false">Title, badge and credit</string>
+    <string name="ui_71" formatted="false">Short video title</string>
+    <string name="ui_72" formatted="false">Top badge</string>
+    <string name="ui_73" formatted="false">Credit</string>
+    <string name="ui_74" formatted="false">Position</string>
+    <string name="ui_75" formatted="false">Highlight preferences</string>
+    <string name="ui_76" formatted="false">Prefer louder scenes</string>
+    <string name="ui_77" formatted="false">Prefer speech</string>
+    <string name="ui_78" formatted="false">Editing results</string>
+    <string name="ui_79" formatted="false">Share subtitle file</string>
+    <string name="ui_80" formatted="false">Choose highlight sections</string>
+    <string name="ui_81" formatted="false">Select video</string>
+    <string name="ui_82" formatted="false">Editing…</string>
+    <string name="ui_83" formatted="false">Video is ready</string>
+    <string name="ui_84" formatted="false">Bottom center</string>
+    <string name="ui_85" formatted="false">Top center</string>
+    <string name="ui_86" formatted="false">Automatic suggestion</string>
+    <string name="ui_87" formatted="false">Game badge</string>
+    <string name="ui_88" formatted="false">Travel country</string>
+    <string name="ui_89" formatted="false">Custom text</string>
+    <string name="ui_90" formatted="false">Hide</string>
+    <string name="ui_91" formatted="false">Set clip length</string>
+    <string name="ui_92" formatted="false">Choose a duration from 10 seconds to 5 minutes.</string>
+    <string name="ui_93" formatted="false">Language spoken in the video</string>
+    <string name="ui_94" formatted="false">Credit position</string>
+    <string name="ui_95" formatted="false">Top badge for videos</string>
+    <string name="ui_96" formatted="false">Game badge name</string>
+    <string name="ui_97" formatted="false">Top badge text</string>
+    <string name="ui_98" formatted="false">A bold text badge appears at the top of the video.</string>
+    <string name="ui_99" formatted="false">Travel country flag</string>
+    <string name="ui_100" formatted="false">Subtitle translation language</string>
+    <string name="ui_101" formatted="false">Device language</string>
+    <string name="ui_102" formatted="false">Korean</string>
+    <string name="ui_103" formatted="false">English</string>
+    <string name="ui_104" formatted="false">Japanese</string>
+    <string name="ui_105" formatted="false">Chinese (Simplified)</string>
+    <string name="ui_106" formatted="false">Spanish</string>
+    <string name="ui_107" formatted="false">French</string>
+    <string name="ui_108" formatted="false">German</string>
+    <string name="ui_109" formatted="false">Indonesian</string>
+    <string name="ui_110" formatted="false">Long video cleanup</string>
+    <string name="ui_111" formatted="false">Find still sections</string>
+    <string name="ui_112" formatted="false">Only clean up quiet sections (protect dialogue)</string>
+    <string name="ui_113" formatted="false">Allow small movements (game waiting screens)</string>
+    <string name="ui_114" formatted="false">Remove checked sections</string>
+    <string name="ui_115" formatted="false">Save without selected sections</string>
+    <string name="ui_116" formatted="false">Review highlights</string>
+    <string name="ui_117" formatted="false">Preview and select sections. You can also adjust their start times and lengths.</string>
+    <string name="ui_118" formatted="false">Preview</string>
+    <string name="ui_119" formatted="false">Adjust time</string>
+    <string name="ui_120" formatted="false">Cancel task</string>
+    <string name="ui_121" formatted="false">Render selected sections</string>
+    <string name="ui_122" formatted="false">Select at least one section to render.</string>
+    <string name="ui_123" formatted="false">Start time (seconds)</string>
+    <string name="ui_124" formatted="false">Clip length (10 sec–5 min)</string>
+    <string name="ui_125" formatted="false">Adjust section timing</string>
+    <string name="ui_126" formatted="false">Highlight preview</string>
+    <string name="ui_127" formatted="false">Subtitle preparation failed</string>
+    <string name="ui_128" formatted="false">Try again</string>
+    <string name="ui_129" formatted="false">Edit without subtitles</string>
+    <string name="ui_130" formatted="false">Save log</string>
+    <string name="ui_131" formatted="false">Copy error</string>
+    <string name="ui_132" formatted="false">Storage may be low</string>
+    <string name="ui_133" formatted="false">Continue</string>
+    <string name="ui_134" formatted="false">Select a video to edit first.</string>
+    <string name="ui_135" formatted="false">Select a video at least 10 seconds long.</string>
+    <string name="ui_136" formatted="false">Analyzing audio</string>
+    <string name="ui_137" formatted="false">Reviewing highlight candidates</string>
+    <string name="ui_138" formatted="false">Preparing speech model…</string>
+    <string name="ui_139" formatted="false">Preparing translation model…</string>
+    <string name="ui_140" formatted="false">Could not prepare subtitles.</string>
+    <string name="ui_141" formatted="false">Complete</string>
+    <string name="ui_142" formatted="false">Cancelled</string>
+    <string name="ui_143" formatted="false">An unknown error occurred.</string>
+    <string name="ui_144" formatted="false">BinCut video processing</string>
+    <string name="ui_145" formatted="false">BinCut is processing video</string>
+    <string name="ui_146" formatted="false">BinCut is processing your video.</string>
+    <string name="ui_147" formatted="false">Starting audio analysis and subtitle preparation…</string>
+    <string name="ui_148" formatted="false">Analyzing audio to find highlights…</string>
+    <string name="ui_149" formatted="false">Found %1$d highlights. Review them before rendering.</string>
+    <string name="ui_150" formatted="false">%1$d highlight candidates · Select sections and adjust their timing.</string>
+    <string name="ui_151" formatted="false">Creating %1$d selected short videos…</string>
+    <string name="ui_152" formatted="false">Download subtitle models</string>
+    <string name="ui_153" formatted="false">Creating subtitles downloads a Vosk speech model and, if needed, a Google translation model. This may use data and storage. Continue?</string>
+    <string name="ui_154" formatted="false">Agree and continue</string>
+    <string name="ui_155" formatted="false">%1$d sec</string>
+    <string name="ui_156" formatted="false">%1$d min</string>
+    <string name="ui_157" formatted="false">%1$d min %2$d sec</string>
+    <string name="ui_158" formatted="false">Video is ready. Set the length and count to start.</string>
+    <string name="ui_159" formatted="false">Selected video</string>
+    <string name="ui_160" formatted="false">Highlight</string>
+    <string name="ui_161" formatted="false">Preparing long video analysis…</string>
+    <string name="ui_162" formatted="false">No still sections match the settings.</string>
+    <string name="ui_163" formatted="false">Select the still sections to remove.</string>
+    <string name="ui_164" formatted="false">Saving long video…</string>
+    <string name="ui_165" formatted="false">Editing cancelled.</string>
+    <string name="ui_166" formatted="false">Editing stopped. Check settings and storage.</string>
+    <string name="ui_167" formatted="false">Highlight %1$02d</string>
+    <string name="ui_168" formatted="false">Video ready</string>
+    <string name="ui_169" formatted="false">Loading video information…</string>
+    <string name="ui_170" formatted="false">My story</string>
+    <string name="ui_171" formatted="false">Analyzing…</string>
+    <string name="ui_172" formatted="false">Rendering short videos</string>
+    <string name="ui_173" formatted="false">Estimated time left</string>
+    <string name="ui_174" formatted="false">%1$d videos with subtitles · %2$d SRT files</string>
+    <string name="ui_175" formatted="false">Sections without detected speech were saved without subtitles.</string>
+    <string name="ui_176" formatted="false">Saved %1$d short videos</string>
+    <string name="ui_177" formatted="false">Trip to %1$s</string>
+    <string name="ui_178" formatted="false">Editing failed</string>
+    <string name="ui_179" formatted="false">Stage</string>
+    <string name="ui_180" formatted="false">No videos have been saved yet.</string>
+    <string name="ui_181" formatted="false">Analyzing long video audio…</string>
+    <string name="ui_182" formatted="false">Installing speech model…</string>
+    <string name="ui_183" formatted="false">Preparing audio analysis and subtitles</string>
+    <string name="ui_184" formatted="false">Waiting for long video review</string>
+    <string name="ui_185" formatted="false">No saved error logs.</string>
+    <string name="ui_186" formatted="false">No app available for sharing.</string>
+    <string name="ui_187" formatted="false">No app is available to open the file.</string>
+    <string name="ui_188" formatted="false">Change the source after the current edit finishes.</string>
+    <string name="ui_189" formatted="false">Added to your feed. Choose an app to share with.</string>
+    <string name="ui_190" formatted="false">Check the video duration.</string>
+    <string name="ui_191" formatted="false">Could not read the video frame.</string>
+    <string name="ui_192" formatted="false">Could not create the temporary folder.</string>
+    <string name="ui_193" formatted="false">Could not create the gallery save location.</string>
+    <string name="ui_194" formatted="false">Could not open the gallery file.</string>
+    <string name="ui_195" formatted="false">BinCut has finished.</string>
+    <string name="ui_196" formatted="false">Could not create the speech model folder.</string>
+    <string name="ui_197" formatted="false">Speech model download failed. Check your internet connection.</string>
+    <string name="ui_198" formatted="false">Model download was interrupted.</string>
+    <string name="ui_199" formatted="false">Could not create the model extraction folder.</string>
+    <string name="ui_200" formatted="false">The speech model archive path is invalid.</string>
+    <string name="ui_201" formatted="false">Could not create the speech model folder.</string>
+    <string name="ui_202" formatted="false">The downloaded speech model is invalid.</string>
+    <string name="ui_203" formatted="false">Could not install the speech model.</string>
+    <string name="ui_204" formatted="false">Could not create the subtitle save location.</string>
+    <string name="ui_205" formatted="false">Could not write the subtitle file.</string>
+    <string name="ui_206" formatted="false">No app available to share subtitles.</string>
+    <string name="ui_207" formatted="false">BinCut Highlights</string>
+    <string name="ui_208" formatted="false">South Korea</string>
+    <string name="ui_209" formatted="false">Japan</string>
+    <string name="ui_210" formatted="false">United States</string>
+    <string name="ui_211" formatted="false">United Kingdom</string>
+    <string name="ui_212" formatted="false">France</string>
+    <string name="ui_213" formatted="false">Italy</string>
+    <string name="ui_214" formatted="false">Switzerland</string>
+    <string name="ui_215" formatted="false">Australia</string>
+    <string name="ui_216" formatted="false">Thailand</string>
+    <string name="ui_217" formatted="false">Vietnam</string>
+    <string name="ui_218" formatted="false">Indonesia</string>
+    <string name="ui_219" formatted="false">Taiwan</string>
+    <string name="ui_220" formatted="false">China</string>
+    <string name="ui_221" formatted="false">Spain</string>
+    <string name="ui_222" formatted="false">Canada</string>
+    <string name="ui_223" formatted="false">New Zealand</string>
+    <string name="ui_224" formatted="false">Philippines</string>
+    <string name="ui_225" formatted="false">Singapore</string>
+    <string name="ui_226" formatted="false">Reading video information…</string>
+    <string name="ui_227" formatted="false">Loading videos…</string>
+    <string name="ui_228" formatted="false">No video selected</string>
+    <string name="ui_229" formatted="false">Supports MP4, MOV, MKV and more</string>
+    <string name="ui_230" formatted="false">How long must a section be still? One second is kept on each side. The original aspect ratio is preserved.</string>
+</resources>
