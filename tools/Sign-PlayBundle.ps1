@@ -11,7 +11,7 @@ $passwordFile=Join-Path $keyDir 'password.dpapi'
 if (!(Test-Path $key) -or !(Test-Path $passwordFile)) { throw '로컬 업로드 키를 찾을 수 없습니다.' }
 if (!$JavaHome) { throw 'JDK의 JAVA_HOME 또는 -JavaHome을 지정하세요.' }
 $signer=Join-Path $JavaHome 'bin/jarsigner.exe'
-if (!$Output) { $Output=Join-Path $keyDir 'BinCut-1.2.1-signed.aab' }
+if (!$Output) { $Output=Join-Path $keyDir (([System.IO.Path]::GetFileNameWithoutExtension($Bundle)) + '-signed.aab') }
 if (Test-Path $Output) { throw '출력 파일이 이미 있습니다. 다른 경로를 지정하세요.' }
 $secure=ConvertTo-SecureString ([System.IO.File]::ReadAllText($passwordFile))
 $ptr=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)

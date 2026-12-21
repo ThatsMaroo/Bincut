@@ -112,7 +112,6 @@ import java.util.concurrent.Executors;
 public final class MainActivity extends Activity {
     private static final int PICK_VIDEO = 41;
     private static final int PICK_SHARE_MEDIA = 43;
-    private static final int REQUEST_VIDEO_PERMISSION = 42;
     private static final int TAB_HOME = 0;
     private static final int TAB_LIBRARY = 1;
     private static final int TAB_EDITOR = 2;
@@ -127,8 +126,8 @@ public final class MainActivity extends Activity {
     private static final int MUTED = Color.rgb(149, 160, 151);
     private static final int SURFACE = Color.rgb(18, 24, 20);
     private static final int SURFACE_RAISED = Color.rgb(26, 34, 28);
-    private static final String[] SPEECH_CODES = {"ko", "en-us", "ja", "cn"};
-    private static final String[] SPEECH_NAMES = {"한국어", "영어", "일본어", "중국어(간체)"};
+    private static final String[] SPEECH_CODES = {"ko", "en-us", "ja", "cn", "es"};
+    private static final String[] SPEECH_NAMES = {"한국어", "영어", "일본어", "중국어(간체)", "스페인어"};
     private static final String[] TARGET_CODES = {"device", "ko", "en", "ja", "zh", "es", "fr", "de", "id"};
     private static final String[] TARGET_NAMES = {"기기 언어 자동", "한국어", "영어", "일본어", "중국어(간체)", "스페인어", "프랑스어", "독일어", "인도네시아어"};
 
@@ -211,6 +210,13 @@ public final class MainActivity extends Activity {
     private TextView soundToggleLabel;
     private Bitmap activeOverlayBitmap;
 
+    private String tr(String value) { return UiStrings.translate(getResources(), value); }
+    private String[] trArray(String[] values) {
+        String[] translated = new String[values.length];
+        for (int i = 0; i < values.length; i++) translated[i] = tr(values[i]);
+        return translated;
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -220,6 +226,11 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false);
         else window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                 | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        if (savedInstanceState == null) {
+            String language = Locale.getDefault().getLanguage();
+            speechLanguage = "en".equals(language) ? "en-us" : "ja".equals(language) ? "ja" :
+                    "zh".equals(language) ? "cn" : "es".equals(language) ? "es" : "ko".equals(language) ? "ko" : "en-us";
+        }
         cleanupStaleTemporaryFiles();
         loadLocalFeedItems();
         buildScreen();
@@ -260,12 +271,12 @@ public final class MainActivity extends Activity {
         long required = oneClipEstimate * 2 + 80L * 1024 * 1024 + modelReserve;
         if (available >= required) return true;
         new android.app.AlertDialog.Builder(this)
-                .setTitle("저장 공간이 부족할 수 있습니다")
-                .setMessage("현재 여유 공간은 약 " + formatStorageSize(available) + "입니다.\n" +
+                .setTitle(tr("저장 공간이 부족할 수 있습니다"))
+                .setMessage(tr("현재 여유 공간은 약 ") + formatStorageSize(available) + "입니다.\n" +
                         "이 설정은 임시 렌더링 파일과 모델 준비에 약 " + formatStorageSize(required) + "까지 사용할 수 있습니다.\n\n" +
                         "저장 공간을 확보하거나 계속 진행하세요.")
-                .setNegativeButton("취소", null)
-                .setPositiveButton("계속 진행", (dialog, which) -> {
+                .setNegativeButton(tr("취소"), null)
+                .setPositiveButton(tr("계속 진행"), (dialog, which) -> {
                     storageWarningAcceptedForStart = true;
                     startEditing();
                 })
@@ -441,10 +452,10 @@ public final class MainActivity extends Activity {
         LinearLayout stories = row();
         stories.setGravity(Gravity.CENTER_VERTICAL);
         stories.addView(storyItem("B", "내 스토리", "＋", () -> new android.app.AlertDialog.Builder(this)
-                .setTitle("내 스토리").setItems(new String[]{"동영상 구간 선택", "사진·영상 원본 공유"}, (dialog, which) -> {
+                .setTitle(tr("내 스토리")).setItems(new String[]{"동영상 구간 선택", "사진·영상 원본 공유"}, (dialog, which) -> {
                     if (which == 0) { switchTab(TAB_EDITOR); if (sourceUri == null) chooseVideo(); }
                     else chooseShareMedia();
-                }).setNegativeButton("닫기", null).show()), new LinearLayout.LayoutParams(0, -2, 1));
+                }).setNegativeButton(tr("닫기"), null).show()), new LinearLayout.LayoutParams(0, -2, 1));
         stories.addView(storyItem("▶", "숏폼", "내 작품", () -> switchTab(TAB_OUTPUTS)), new LinearLayout.LayoutParams(0, -2, 1));
         stories.addView(storyItem("▦", "동영상", "모아보기", () -> switchTab(TAB_LIBRARY)), new LinearLayout.LayoutParams(0, -2, 1));
         stories.addView(storyItem("✂", "편집 시작", "만들기", () -> switchTab(TAB_EDITOR)), new LinearLayout.LayoutParams(0, -2, 1));
@@ -619,7 +630,7 @@ public final class MainActivity extends Activity {
         LinearLayout heading = row();
         LinearLayout titleBox = column();
         titleBox.addView(label(editedOnly ? "내 작품" : "내 동영상", 23, TEXT, true), matchWrap());
-        titleBox.addView(label(editedOnly ? "BinCut에서 편집한 영상" : "기기에 있는 동영상을 한곳에서 보기", 12, MUTED, false), matchWrap());
+        titleBox.addView(label(editedOnly ? "BinCut에서 편집한 영상" : "선택한 동영상 기록 보기", 12, MUTED, false), matchWrap());
         heading.addView(titleBox, new LinearLayout.LayoutParams(0, -2, 1));
         TextView refresh = label("↻", 24, TEXT, true);
         refresh.setGravity(Gravity.CENTER);
@@ -708,7 +719,7 @@ public final class MainActivity extends Activity {
         body.addView(profileMenuItem("사진·영상 공유", "Instagram 등 설치된 앱으로 보내기", this::chooseShareMedia), matchWrap());
         body.addView(profileMenuItem("편집 설정", "길이·배지·자막을 설정합니다", () -> switchTab(TAB_EDITOR)), matchWrap());
         body.addView(profileMenuItem("오류 로그 저장", "최근 편집 오류 확인", () -> {
-            if (lastErrorDetails.isEmpty()) Toast.makeText(this, "저장된 오류 기록이 없습니다.", Toast.LENGTH_SHORT).show();
+            if (lastErrorDetails.isEmpty()) Toast.makeText(this, tr("저장된 오류 기록이 없습니다."), Toast.LENGTH_SHORT).show();
             else saveErrorLog();
         }), matchWrap());
         TextView version = label("BinCut · 로컬 편집", 11, MUTED, false);
@@ -739,13 +750,7 @@ public final class MainActivity extends Activity {
         TextView status = editedOnly ? editedVideoStatus : sourceGalleryStatus;
         VideoGridAdapter adapter = editedOnly ? editedVideoAdapter : sourceVideoAdapter;
         if (grid == null || status == null || adapter == null) return;
-        if (!hasVideoLibraryPermission()) {
-            status.setText("기기 동영상 목록을 보려면 사진 및 동영상 접근 권한이 필요합니다.");
-            adapter.setItems(new ArrayList<>());
-            requestVideoLibraryPermission();
-            return;
-        }
-        status.setText("동영상을 불러오는 중…");
+        status.setText(tr("동영상을 불러오는 중…"));
         worker.execute(() -> {
             List<VideoItem> result;
             try { result = queryVideos(editedOnly); }
@@ -761,6 +766,7 @@ public final class MainActivity extends Activity {
     }
 
     private List<VideoItem> queryVideos(boolean editedOnly) {
+        if (!editedOnly) return recentPickedVideos();
         List<VideoItem> items = new ArrayList<>();
         String[] projection = {
                 MediaStore.Video.Media._ID,
@@ -792,28 +798,43 @@ public final class MainActivity extends Activity {
         return items;
     }
 
-    private boolean hasVideoLibraryPermission() {
-        if (Build.VERSION.SDK_INT >= 34) {
-            return checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO) == PackageManager.PERMISSION_GRANTED ||
-                    checkSelfPermission(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) == PackageManager.PERMISSION_GRANTED;
+    // Only documents explicitly selected by the user are retained in the gallery.
+    private void rememberPickedVideo(Uri uri) {
+        SharedPreferences prefs = getSharedPreferences("picked_videos", MODE_PRIVATE);
+        JSONArray old;
+        try { old = new JSONArray(prefs.getString("uris", "[]")); }
+        catch (Exception e) { old = new JSONArray(); }
+        JSONArray next = new JSONArray();
+        next.put(uri.toString());
+        for (int i = 0; i < old.length() && next.length() < 30; i++) {
+            String value = old.optString(i);
+            if (!value.equals(uri.toString())) next.put(value);
         }
-        if (Build.VERSION.SDK_INT >= 33) return checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO) == PackageManager.PERMISSION_GRANTED;
-        return Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+        prefs.edit().putString("uris", next.toString()).apply();
     }
 
-    private void requestVideoLibraryPermission() {
-        String[] permissions;
-        if (Build.VERSION.SDK_INT >= 34) {
-            permissions = new String[]{Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED};
-        } else if (Build.VERSION.SDK_INT >= 33) {
-            permissions = new String[]{Manifest.permission.READ_MEDIA_VIDEO};
-        } else {
-            permissions = new String[]{Manifest.permission.READ_EXTERNAL_STORAGE};
-        }
-        requestPermissions(permissions, REQUEST_VIDEO_PERMISSION);
+    private List<VideoItem> recentPickedVideos() {
+        List<VideoItem> result = new ArrayList<>();
+        SharedPreferences prefs = getSharedPreferences("picked_videos", MODE_PRIVATE);
+        try {
+            JSONArray list = new JSONArray(prefs.getString("uris", "[]"));
+            for (int i = 0; i < list.length(); i++) {
+                Uri uri = Uri.parse(list.getString(i));
+                try (android.database.Cursor c = getContentResolver().query(uri,
+                        new String[]{android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE},
+                        null, null, null)) {
+                    if (c != null && c.moveToFirst()) {
+                        String name = c.getString(0);
+                        long size = Math.max(0, c.getLong(1));
+                        result.add(new VideoItem(uri.toString().hashCode(), uri, name == null ? "동영상" : name, 0, size));
+                    }
+                } catch (RuntimeException ignored) {
+                    // A document may have been removed or its grant revoked.
+                }
+            }
+        } catch (Exception ignored) {}
+        return result;
     }
-
-
 
     private void chooseShareMedia() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -832,7 +853,7 @@ public final class MainActivity extends Activity {
         share.putExtra(Intent.EXTRA_STREAM, uri);
         share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try { startActivity(Intent.createChooser(share, title)); }
-        catch (Exception e) { Toast.makeText(this, "공유 앱을 찾지 못했습니다.", Toast.LENGTH_SHORT).show(); }
+        catch (Exception e) { Toast.makeText(this, tr("공유 앱을 찾지 못했습니다."), Toast.LENGTH_SHORT).show(); }
     }
 
     private void openVideoExternally(Uri uri) {
@@ -845,12 +866,12 @@ public final class MainActivity extends Activity {
         view.setDataAndType(uri, mime == null ? (isVideo ? "video/*" : "image/*") : mime);
         view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try { startActivity(view); }
-        catch (Exception e) { Toast.makeText(this, "파일을 열 앱을 찾지 못했습니다.", Toast.LENGTH_SHORT).show(); }
+        catch (Exception e) { Toast.makeText(this, tr("파일을 열 앱을 찾지 못했습니다."), Toast.LENGTH_SHORT).show(); }
     }
 
     private void openEditorWithVideo(Uri uri, String name) {
         if (isRunning) {
-            Toast.makeText(this, "현재 영상의 편집이 끝난 후 원본을 변경할 수 있습니다.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, tr("현재 영상의 편집이 끝난 후 원본을 변경할 수 있습니다."), Toast.LENGTH_SHORT).show();
             switchTab(TAB_EDITOR);
             return;
         }
@@ -915,7 +936,7 @@ public final class MainActivity extends Activity {
     }
 
     private void loadSourceInfo(Uri picked) {
-        if (statusView != null) statusView.setText("영상 정보를 읽는 중...");
+        if (statusView != null) statusView.setText(tr("영상 정보를 읽는 중..."));
         worker.execute(() -> {
             Bitmap frame = null;
             int duration = 0;
@@ -940,7 +961,7 @@ public final class MainActivity extends Activity {
                 selectedThumbnail = poster;
                 if (poster != null && thumbnailView != null) thumbnailView.setImageBitmap(poster);
                 if (sourceMetaView != null) sourceMetaView.setText((seconds > 0 ? formatDuration(seconds) : "길이 확인 필요") + "  ·  " + size);
-                if (statusView != null) statusView.setText(seconds >= 10 ? "영상이 준비되었습니다. 길이와 개수를 정한 뒤 시작하세요." : "10초 이상인 영상을 선택해 주세요.");
+                if (statusView != null) statusView.setText(tr(seconds >= 10 ? "영상이 준비되었습니다. 길이와 개수를 정한 뒤 시작하세요." : "10초 이상인 영상을 선택해 주세요."));
             });
         });
     }
@@ -1239,11 +1260,11 @@ public final class MainActivity extends Activity {
         minutes.setOnValueChangedListener((picker, oldValue, newValue) -> applyDurationPickerBounds(minutes, seconds));
 
         new android.app.AlertDialog.Builder(this)
-                .setTitle("숏폼 길이 직접 설정")
-                .setMessage("10초에서 5분 사이로 지정하세요.")
+                .setTitle(tr("숏폼 길이 직접 설정"))
+                .setMessage(tr("10초에서 5분 사이로 지정하세요."))
                 .setView(pickerLayout)
-                .setNegativeButton("취소", null)
-                .setPositiveButton("적용", (dialog, which) -> {
+                .setNegativeButton(tr("취소"), null)
+                .setPositiveButton(tr("적용"), (dialog, which) -> {
                     clipLengthSeconds = Math.max(10, Math.min(300, minutes.getValue() * 60 + seconds.getValue()));
                     durationValueView.setText(formatClipLength(clipLengthSeconds));
                 })
@@ -1261,13 +1282,13 @@ public final class MainActivity extends Activity {
     private void showSpeechLanguagePicker() {
         int checked = Math.max(0, Arrays.asList(SPEECH_CODES).indexOf(speechLanguage));
         new android.app.AlertDialog.Builder(this)
-                .setTitle("영상 속 말소리 언어")
-                .setSingleChoiceItems(SPEECH_NAMES, checked, (dialog, which) -> {
+                .setTitle(tr("영상 속 말소리 언어"))
+                .setSingleChoiceItems(trArray(SPEECH_NAMES), checked, (dialog, which) -> {
                     speechLanguage = SPEECH_CODES[which];
-                    speechLanguageView.setText(speechLanguageName(speechLanguage) + "  ▾");
+                    speechLanguageView.setText(tr(speechLanguageName(speechLanguage)) + "  ▾");
                     dialog.dismiss();
                 })
-                .setNegativeButton("닫기", null)
+                .setNegativeButton(tr("닫기"), null)
                 .show();
     }
 
@@ -1275,13 +1296,13 @@ public final class MainActivity extends Activity {
         String[] positions = {"하단 중앙", "상단 중앙"};
         int checked = Math.max(0, Arrays.asList(positions).indexOf(watermarkPosition));
         new android.app.AlertDialog.Builder(this)
-                .setTitle("크레딧 위치")
-                .setSingleChoiceItems(positions, checked, (dialog, which) -> {
+                .setTitle(tr("크레딧 위치"))
+                .setSingleChoiceItems(trArray(positions), checked, (dialog, which) -> {
                     watermarkPosition = positions[which];
-                    watermarkPositionView.setText(watermarkPosition + "  ▾");
+                    watermarkPositionView.setText(tr(watermarkPosition) + "  ▾");
                     dialog.dismiss();
                 })
-                .setNegativeButton("닫기", null)
+                .setNegativeButton(tr("닫기"), null)
                 .show();
     }
 
@@ -1289,8 +1310,8 @@ public final class MainActivity extends Activity {
         String[] modes = {"자동 추천", "게임 배지", "여행 국가", "직접 입력", "표시 안 함"};
         int checked = Math.max(0, Arrays.asList(modes).indexOf(topicBadgeMode));
         new android.app.AlertDialog.Builder(this)
-                .setTitle("영상별 상단 배지")
-                .setSingleChoiceItems(modes, checked, (dialog, which) -> {
+                .setTitle(tr("영상별 상단 배지"))
+                .setSingleChoiceItems(trArray(modes), checked, (dialog, which) -> {
                     topicBadgeMode = modes[which];
                     dialog.dismiss();
                     if ("게임 배지".equals(topicBadgeMode)) {
@@ -1304,7 +1325,7 @@ public final class MainActivity extends Activity {
                         updateTopicBadgeView();
                     }
                 })
-                .setNegativeButton("닫기", null)
+                .setNegativeButton(tr("닫기"), null)
                 .show();
     }
 
@@ -1312,11 +1333,11 @@ public final class MainActivity extends Activity {
         EditText input = editField(hint, "");
         if (current != null && !current.trim().isEmpty()) input.setText(current);
         new android.app.AlertDialog.Builder(this)
-                .setTitle(title)
-                .setMessage("실제 로고 이미지 대신 굵은 글자 배지로 영상 상단에 표시됩니다.")
+                .setTitle(tr(title))
+                .setMessage(tr("실제 로고 이미지 대신 굵은 글자 배지로 영상 상단에 표시됩니다."))
                 .setView(input)
-                .setNegativeButton("취소", null)
-                .setPositiveButton("적용", (dialog, which) -> {
+                .setNegativeButton(tr("취소"), null)
+                .setPositiveButton(tr("적용"), (dialog, which) -> {
                     topicBadgeValue = input.getText().toString().trim();
                     updateTopicBadgeView();
                 })
@@ -1331,24 +1352,25 @@ public final class MainActivity extends Activity {
         };
         int checked = Math.max(0, Arrays.asList(countries).indexOf(topicBadgeValue));
         new android.app.AlertDialog.Builder(this)
-                .setTitle("여행 국가 국기")
-                .setSingleChoiceItems(countries, checked, (dialog, which) -> {
+                .setTitle(tr("여행 국가 국기"))
+                .setSingleChoiceItems(trArray(countries), checked, (dialog, which) -> {
                     topicBadgeValue = countries[which];
                     updateTopicBadgeView();
                     dialog.dismiss();
                 })
-                .setNegativeButton("닫기", null)
+                .setNegativeButton(tr("닫기"), null)
                 .show();
     }
 
     private String topicBadgeSummary() {
         if ("자동 추천".equals(topicBadgeMode)) {
-            String recommended = inferTopicBadge(sourceName);
+            String recommended = localizeAutoBadge(inferTopicBadge(sourceName));
             return recommended.isEmpty() ? "자동 추천  ▾" : trimBadgeLabel(recommended) + "  ▾";
         }
-        if ("표시 안 함".equals(topicBadgeMode)) return "표시 안 함  ▾";
+        if ("표시 안 함".equals(topicBadgeMode)) return tr("표시 안 함") + "  ▾";
         String value = topicBadgeValue;
-        if (value.isEmpty()) return topicBadgeMode + "  ▾";
+        if (value.isEmpty()) return tr(topicBadgeMode) + "  ▾";
+        if ("여행 국가".equals(topicBadgeMode)) value = tr(value);
         return trimBadgeLabel(value) + "  ▾";
     }
 
@@ -1361,13 +1383,21 @@ public final class MainActivity extends Activity {
     }
 
     private String resolveTopicBadge() {
-        if ("자동 추천".equals(topicBadgeMode)) return inferTopicBadge(sourceName);
+        if ("자동 추천".equals(topicBadgeMode)) return localizeAutoBadge(inferTopicBadge(sourceName));
         if ("표시 안 함".equals(topicBadgeMode)) return "";
         if ("게임 배지".equals(topicBadgeMode)) {
             String game = topicBadgeValue.trim();
             return game.isEmpty() ? "🎮  GAME HIGHLIGHT" : "🎮  " + game;
         }
-        return topicBadgeValue.trim();
+        return "여행 국가".equals(topicBadgeMode) ? tr(topicBadgeValue.trim()) : topicBadgeValue.trim();
+    }
+
+    private String localizeAutoBadge(String badge) {
+        int separator = badge.indexOf("  ");
+        if (separator < 0 || !badge.endsWith(" 여행")) return badge;
+        String country = badge.substring(separator + 2, badge.length() - " 여행".length());
+        return badge.substring(0, separator + 2) +
+                String.format(Locale.getDefault(), tr("%1$s 여행"), tr(country));
     }
 
     private static String inferTopicBadge(String filename) {
@@ -1403,13 +1433,13 @@ public final class MainActivity extends Activity {
     private void showTargetLanguagePicker() {
         int checked = Math.max(0, Arrays.asList(TARGET_CODES).indexOf(targetLanguage));
         new android.app.AlertDialog.Builder(this)
-                .setTitle("자막 번역 언어")
-                .setSingleChoiceItems(TARGET_NAMES, checked, (dialog, which) -> {
+                .setTitle(tr("자막 번역 언어"))
+                .setSingleChoiceItems(trArray(TARGET_NAMES), checked, (dialog, which) -> {
                     targetLanguage = TARGET_CODES[which];
-                    targetLanguageView.setText(targetLanguageName(targetLanguage) + "  ▾");
+                    targetLanguageView.setText(tr(targetLanguageName(targetLanguage)) + "  ▾");
                     dialog.dismiss();
                 })
-                .setNegativeButton("닫기", null)
+                .setNegativeButton(tr("닫기"), null)
                 .show();
     }
 
@@ -1432,8 +1462,8 @@ public final class MainActivity extends Activity {
 
     private String targetLanguageName(String code) {
         if ("device".equals(code)) {
-            String deviceLanguage = Locale.getDefault().getDisplayLanguage(Locale.KOREAN);
-            return "기기 언어 자동 · " + deviceLanguage;
+            String deviceLanguage = Locale.getDefault().getDisplayLanguage(Locale.getDefault());
+            return tr("기기 언어 자동") + " · " + deviceLanguage;
         }
         int index = Arrays.asList(TARGET_CODES).indexOf(code);
         return index < 0 ? TARGET_NAMES[0] : TARGET_NAMES[index];
@@ -1451,6 +1481,7 @@ public final class MainActivity extends Activity {
             case "en-us": return "vosk-model-small-en-us-0.15";
             case "ja": return "vosk-model-small-ja-0.22";
             case "cn": return "vosk-model-small-cn-0.22";
+            case "es": return "vosk-model-small-es-0.42";
             default: return "vosk-model-small-ko-0.22";
         }
     }
@@ -1459,11 +1490,12 @@ public final class MainActivity extends Activity {
         return "en-us".equals(code) ? "en" : ("cn".equals(code) ? "zh" : code);
     }
 
-    private static String formatClipLength(int seconds) {
-        if (seconds < 60) return seconds + "초";
+    private String formatClipLength(int seconds) {
+        if (seconds < 60) return String.format(Locale.getDefault(), tr("%1$d초"), seconds);
         int minutes = seconds / 60;
         int remainder = seconds % 60;
-        return remainder == 0 ? minutes + "분" : minutes + "분 " + remainder + "초";
+        return remainder == 0 ? String.format(Locale.getDefault(), tr("%1$d분"), minutes) :
+                String.format(Locale.getDefault(), tr("%1$d분 %2$d초"), minutes, remainder);
     }
 
     private void buildActionArea() {
@@ -1525,7 +1557,8 @@ public final class MainActivity extends Activity {
         soundToggleLabel.setBackground(roundRect(prioritizeSound ? Color.rgb(23, 48, 27) : Color.rgb(35, 39, 36), dp(16), 0, 0));
         updateVoiceToggle();
         if (!exportedVideos.isEmpty()) {
-            outputSummaryView.setText("숏폼 " + exportedVideos.size() + "편이 저장되어 있습니다.\n갤러리 > Movies > BinCut에서 확인하세요.");
+            outputSummaryView.setText(String.format(Locale.getDefault(), tr("숏폼 %1$d편 저장 완료"), exportedVideos.size())
+                    + "\n" + tr("저장 위치") + ": Movies/BinCut");
             shareButton.setEnabled(true);
         }
     }
@@ -1555,6 +1588,7 @@ public final class MainActivity extends Activity {
             // Some document providers grant only temporary access; the current editing session can still use it.
         }
         if (requestCode == PICK_VIDEO) {
+            if (permissionPersisted) rememberPickedVideo(picked);
             openEditorWithVideo(picked, displayName(picked));
         } else if (requestCode == PICK_SHARE_MEDIA) {
             String mime = getContentResolver().getType(picked);
@@ -1563,20 +1597,20 @@ public final class MainActivity extends Activity {
             localFeedItems.add(new FeedItem(picked, name, "방금 피드에 추가", isVideo));
             if (permissionPersisted) saveLocalFeedItems();
             if (selectedTab == TAB_HOME) refreshHomeFeed();
-            Toast.makeText(this, "내 피드에 추가했습니다. 공유할 앱을 선택하세요.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, tr("내 피드에 추가했습니다. 공유할 앱을 선택하세요."), Toast.LENGTH_SHORT).show();
             shareSingleMedia(picked, isVideo ? "영상 공유" : "사진 공유");
         }
     }
 
     private void updateSourceCard() {
         if (sourceUri == null) {
-            sourceNameView.setText("선택된 영상이 없습니다");
-            sourceMetaView.setText("MP4 · MOV · MKV 등 지원");
+            sourceNameView.setText(tr("선택된 영상이 없습니다"));
+            sourceMetaView.setText(tr("MP4 · MOV · MKV 등 지원"));
             thumbnailView.setImageDrawable(null);
             return;
         }
-        sourceNameView.setText(sourceName.isEmpty() ? "선택한 영상" : sourceName);
-        sourceMetaView.setText(sourceDurationSeconds > 0 ? formatDuration(sourceDurationSeconds) + "  ·  영상 준비 완료" : "영상 정보 불러오는 중…");
+        sourceNameView.setText(sourceName.isEmpty() ? tr("선택한 영상") : sourceName);
+        sourceMetaView.setText(sourceDurationSeconds > 0 ? formatDuration(sourceDurationSeconds) + "  ·  " + tr("영상 준비 완료") : tr("영상 정보 불러오는 중…"));
         if (selectedThumbnail != null && !selectedThumbnail.isRecycled()) thumbnailView.setImageBitmap(selectedThumbnail);
     }
 
@@ -1584,14 +1618,14 @@ public final class MainActivity extends Activity {
         if (isRunning) return;
         if (sourceUri == null) { chooseVideo(); return; }
         if (sourceDurationSeconds < 3) {
-            Toast.makeText(this, "영상 길이를 확인해 주세요.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, tr("영상 길이를 확인해 주세요."), Toast.LENGTH_SHORT).show();
             return;
         }
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(22), dp(8), dp(22), dp(8));
         TextView note = new TextView(this);
-        note.setText("정지 상태가 몇 초 이상일 때 정리할까요?\n앞뒤로 1초씩 남기고 원본 비율로 저장합니다.");
+        note.setText(tr("정지 상태가 몇 초 이상일 때 정리할까요?\n앞뒤로 1초씩 남기고 원본 비율로 저장합니다."));
         panel.addView(note);
         android.widget.NumberPicker picker = new android.widget.NumberPicker(this);
         picker.setMinValue(3);
@@ -1600,19 +1634,19 @@ public final class MainActivity extends Activity {
         picker.setWrapSelectorWheel(false);
         panel.addView(picker);
         android.widget.CheckBox quiet = new android.widget.CheckBox(this);
-        quiet.setText("소리가 작은 구간만 정리 (대화 보호)");
+        quiet.setText(tr("소리가 작은 구간만 정리 (대화 보호)"));
         quiet.setChecked(true);
         panel.addView(quiet);
         android.widget.CheckBox idle = new android.widget.CheckBox(this);
-        idle.setText("작은 움직임 허용 (게임 대기 화면)");
+        idle.setText(tr("작은 움직임 허용 (게임 대기 화면)"));
         panel.addView(idle);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(panel);
-        new android.app.AlertDialog.Builder(this).setTitle("롱폼 정리").setView(scroll)
-                .setPositiveButton("정지 구간 찾기", (dialog, which) -> {
+        new android.app.AlertDialog.Builder(this).setTitle(tr("롱폼 정리")).setView(scroll)
+                .setPositiveButton(tr("정지 구간 찾기"), (dialog, which) -> {
                     picker.clearFocus();
                     scanLongForm(picker.getValue(), quiet.isChecked(), idle.isChecked());
-                }).setNegativeButton("취소", null).show();
+                }).setNegativeButton(tr("취소"), null).show();
     }
 
     private void scanLongForm(int minimum, boolean quietOnly, boolean idle) {
@@ -1623,7 +1657,7 @@ public final class MainActivity extends Activity {
         isRunning = true;
         exportedVideos.clear();
         exportedSubtitles.clear();
-        statusView.setText("롱폼 분석 준비 중…");
+        statusView.setText(tr("롱폼 분석 준비 중…"));
         progressBar.setVisibility(View.VISIBLE);
         progressBar.setIndeterminate(true);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -1697,12 +1731,12 @@ public final class MainActivity extends Activity {
         if (activityDestroyed || isFinishing()) { finishCancelled(); return; }
         if (candidates.isEmpty()) {
             finishCancelled();
-            statusView.setText("조건에 맞는 정지 구간이 없습니다.");
+            statusView.setText(tr("조건에 맞는 정지 구간이 없습니다."));
             outputSummaryView.setText("");
             return;
         }
         progressBar.setVisibility(View.GONE);
-        statusView.setText("제외할 정지 구간을 선택하세요.");
+        statusView.setText(tr("제외할 정지 구간을 선택하세요."));
         ProcessingService.update(this, "롱폼 구간 확인 대기 중", 100);
         String[] labels = new String[candidates.size()];
         boolean[] checked = new boolean[candidates.size()];
@@ -1712,11 +1746,11 @@ public final class MainActivity extends Activity {
             labels[i] = formatDuration(cut.startSeconds) + " – " +
                     formatDuration(cut.startSeconds + cut.durationSeconds) + "  ·  " + cut.durationSeconds + "초";
         }
-        new android.app.AlertDialog.Builder(this).setTitle("체크한 구간만 삭제")
+        new android.app.AlertDialog.Builder(this).setTitle(tr("체크한 구간만 삭제"))
                 .setMultiChoiceItems(labels, checked, (dialog, index, selected) -> checked[index] = selected)
-                .setNegativeButton("취소", (dialog, which) -> finishCancelled())
+                .setNegativeButton(tr("취소"), (dialog, which) -> finishCancelled())
                 .setOnCancelListener(dialog -> finishCancelled())
-                .setPositiveButton("선택 구간 빼고 저장", (dialog, which) -> {
+                .setPositiveButton(tr("선택 구간 빼고 저장"), (dialog, which) -> {
                     List<Cut> cuts = new ArrayList<>();
                     for (int i = 0; i < checked.length; i++) if (checked[i]) cuts.add(candidates.get(i));
                     if (cuts.isEmpty()) { finishCancelled(); return; }
@@ -1726,7 +1760,7 @@ public final class MainActivity extends Activity {
 
     private void exportLongForm(Uri input, List<Cut> cuts, boolean audio) {
         processingStage = "롱폼 저장";
-        statusView.setText("롱폼 저장 중…");
+        statusView.setText(tr("롱폼 저장 중…"));
         progressBar.setVisibility(View.VISIBLE);
         progressBar.setIndeterminate(true);
         renderStartedElapsedMs = SystemClock.elapsedRealtime();
@@ -1783,12 +1817,27 @@ public final class MainActivity extends Activity {
     private void startEditing() {
         if (isRunning) return;
         if (sourceUri == null) {
-            Toast.makeText(this, "먼저 편집할 영상을 선택해 주세요.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, tr("먼저 편집할 영상을 선택해 주세요."), Toast.LENGTH_SHORT).show();
             return;
         }
         if (sourceDurationSeconds < 10) {
-            Toast.makeText(this, "10초 이상인 영상을 선택해 주세요.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, tr("10초 이상인 영상을 선택해 주세요."), Toast.LENGTH_LONG).show();
             return;
+        }
+        if (createSubtitles) {
+            String consentKey = "model_download_" + speechLanguage + "_" + resolvedTargetLanguage();
+            SharedPreferences consent = getSharedPreferences("model_consent", MODE_PRIVATE);
+            if (!consent.getBoolean(consentKey, false)) {
+                new android.app.AlertDialog.Builder(this)
+                        .setTitle(tr("자막 모델 다운로드"))
+                        .setMessage(tr("자막을 만들려면 Vosk 음성 모델과 필요한 경우 Google 번역 모델을 내려받습니다. 데이터와 저장 공간이 사용될 수 있습니다. 계속할까요?"))
+                        .setNegativeButton(tr("취소"), null)
+                        .setPositiveButton(tr("동의하고 계속"), (dialog, which) -> {
+                            consent.edit().putBoolean(consentKey, true).apply();
+                            startEditing();
+                        }).show();
+                return;
+            }
         }
         final Uri input = sourceUri;
         final int duration = sourceDurationSeconds;
@@ -1821,8 +1870,8 @@ public final class MainActivity extends Activity {
         processingStage = "오디오 분석";
         String startMessage = makeSubtitles ? "오디오 분석과 음성 자막 준비 중" : "오디오 분석 중";
         ProcessingService.start(this, startMessage);
-        statusView.setText(makeSubtitles ? "오디오 분석과 음성 자막 준비를 시작합니다…" : "오디오를 분석해 좋은 장면을 찾고 있습니다…");
-        outputSummaryView.setText("분석 중…");
+        statusView.setText(tr(makeSubtitles ? "오디오 분석과 음성 자막 준비를 시작합니다…" : "오디오를 분석해 좋은 장면을 찾고 있습니다…"));
+        outputSummaryView.setText(tr("분석 중…"));
         shareButton.setEnabled(false);
         shareSubtitlesButton.setEnabled(false);
 
@@ -1836,8 +1885,8 @@ public final class MainActivity extends Activity {
                 List<Cut> cuts = chooseCuts(analysis, duration, seconds, requested, useSound, useVoice);
                 speechPcmFile = pcm;
                 mainHandler.post(() -> {
-                    statusView.setText("하이라이트 " + cuts.size() + "개를 찾았습니다. 렌더링 전에 구간을 확인하세요.");
-                    outputSummaryView.setText("하이라이트 후보 " + cuts.size() + "개 · 원하는 구간을 고르고 시간을 조정할 수 있습니다.");
+                    statusView.setText(String.format(Locale.getDefault(), tr("하이라이트 %1$d개를 찾았습니다. 렌더링 전에 구간을 확인하세요."), cuts.size()));
+                    outputSummaryView.setText(String.format(Locale.getDefault(), tr("하이라이트 후보 %1$d개 · 원하는 구간을 고르고 시간을 조정할 수 있습니다."), cuts.size()));
                     showCutReview(input, cuts, title, watermark, duration);
                 });
             } catch (Exception ex) {
@@ -1864,7 +1913,7 @@ public final class MainActivity extends Activity {
             candidateCard.setPadding(dp(12), dp(10), dp(12), dp(10));
             candidateCard.setBackground(roundRect(SURFACE_RAISED, dp(14), Color.rgb(49, 61, 51), dp(1)));
             CheckBox selected = new CheckBox(this);
-            selected.setText("하이라이트 " + String.format(Locale.KOREA, "%02d", number));
+            selected.setText(String.format(Locale.getDefault(), tr("하이라이트 %1$02d"), number));
             selected.setTextColor(TEXT);
             selected.setTextSize(14);
             selected.setChecked(true);
@@ -1897,23 +1946,23 @@ public final class MainActivity extends Activity {
         }
         scroll.addView(list, new ScrollView.LayoutParams(-1, -2));
         android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
-                .setTitle("하이라이트 구간 확인")
+                .setTitle(tr("하이라이트 구간 확인"))
                 .setView(scroll)
-                .setNegativeButton("작업 취소", (d, which) -> finishCancelled())
-                .setPositiveButton("선택 구간 렌더링", null)
+                .setNegativeButton(tr("작업 취소"), (d, which) -> finishCancelled())
+                .setPositiveButton(tr("선택 구간 렌더링"), null)
                 .setOnCancelListener(d -> finishCancelled())
                 .create();
         dialog.setOnShowListener(ignored -> dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             List<Cut> selectedCuts = new ArrayList<>();
             for (CutReviewChoice choice : choices) if (choice.checkbox.isChecked()) selectedCuts.add(choice.cut);
             if (selectedCuts.isEmpty()) {
-                Toast.makeText(this, "렌더링할 구간을 하나 이상 선택하세요.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, tr("렌더링할 구간을 하나 이상 선택하세요."), Toast.LENGTH_SHORT).show();
                 return;
             }
             selectedCuts.sort(Comparator.comparingDouble((Cut cut) -> cut.score).reversed());
 
             processingStage = "숏폼 렌더링";
-            outputSummaryView.setText("선택한 숏폼 " + selectedCuts.size() + "편을 만드는 중…");
+            outputSummaryView.setText(String.format(Locale.getDefault(), tr("선택한 숏폼 %1$d편을 만드는 중…"), selectedCuts.size()));
             dialog.dismiss();
             prepareCaptions(input, selectedCuts, title, watermark);
         }));
@@ -1945,10 +1994,10 @@ public final class MainActivity extends Activity {
         lengthParams.topMargin = dp(5);
         layout.addView(lengthInput, lengthParams);
         new android.app.AlertDialog.Builder(this)
-                .setTitle("구간 시간 조정")
+                .setTitle(tr("구간 시간 조정"))
                 .setView(layout)
-                .setNegativeButton("취소", null)
-                .setPositiveButton("적용", (dialog, which) -> {
+                .setNegativeButton(tr("취소"), null)
+                .setPositiveButton(tr("적용"), (dialog, which) -> {
                     int start = parsePositiveSeconds(startInput.getText().toString(), choice.cut.startSeconds);
                     start = Math.max(0, Math.min(Math.max(0, duration - 10), start));
                     int maxLength = Math.min(300, duration - start);
@@ -1974,9 +2023,9 @@ public final class MainActivity extends Activity {
         position.setPadding(0, dp(8), 0, 0);
         layout.addView(position, matchWrap());
         android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
-                .setTitle("하이라이트 미리보기")
+                .setTitle(tr("하이라이트 미리보기"))
                 .setView(layout)
-                .setPositiveButton("닫기", null)
+                .setPositiveButton(tr("닫기"), null)
                 .create();
         dialog.setOnDismissListener(d -> video.stopPlayback());
         dialog.show();
@@ -1999,7 +2048,7 @@ public final class MainActivity extends Activity {
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         ProcessingService.stop(this);
         processingStage = "취소됨";
-        statusView.setText("편집이 취소되었습니다.");
+        statusView.setText(tr("편집이 취소되었습니다."));
         outputSummaryView.setText(exportedVideos.isEmpty()
                 ? "편집이 취소되었습니다. 저장된 영상은 없습니다."
                 : "숏폼 " + exportedVideos.size() + "편은 갤러리에 저장되어 있습니다.");
@@ -2096,11 +2145,11 @@ public final class MainActivity extends Activity {
     }
     private void renderNext(Uri input, List<Cut> cuts, int index, String title, String watermark) {
         if (index >= cuts.size()) {
-            String message = "숏폼 " + exportedVideos.size() + "편 저장 완료";
+            String message = String.format(Locale.getDefault(), tr("숏폼 %1$d편 저장 완료"), exportedVideos.size());
             if (currentSubtitlesEnabled) {
                 long count = captionsByCut.stream().filter(cues -> !cues.isEmpty()).count();
-                message += " · 영상 자막 " + count + "편 · SRT " + exportedSubtitles.size() + "개";
-                if (count < cuts.size()) message += "\n인식된 말소리가 없는 구간은 자막 없이 저장했습니다.";
+                message += " · " + String.format(Locale.getDefault(), tr("영상 자막 %1$d편 · SRT %2$d개"), count, exportedSubtitles.size());
+                if (count < cuts.size()) message += "\n" + tr("인식된 말소리가 없는 구간은 자막 없이 저장했습니다.");
             }
             if (!subtitleSaveErrors.isEmpty()) message += "\nSRT 저장 실패: " + android.text.TextUtils.join(", ", subtitleSaveErrors);
             completeRun(message);
@@ -2109,7 +2158,7 @@ public final class MainActivity extends Activity {
         Cut cut = cuts.get(index);
         final String overlayPosition = watermarkPosition;
         processingStage = "숏폼 렌더링 " + (index + 1) + "/" + cuts.size();
-        statusView.setText("숏폼 렌더링 중  ·  " + (index + 1) + " / " + cuts.size());
+        statusView.setText(tr("숏폼 렌더링 중") + "  ·  " + (index + 1) + " / " + cuts.size());
         ProcessingService.update(this, statusView.getText().toString(), (index * 100) / cuts.size());
         progressBar.setIndeterminate(false);
         progressBar.setMax(cuts.size() * 100);
@@ -2141,15 +2190,15 @@ public final class MainActivity extends Activity {
             progressBar.setIndeterminate(false);
             progressBar.setMax(total * 100);
             progressBar.setProgress(overallProgress);
-            String message = "숏폼 렌더링 중  ·  " + (index + 1) + "/" + total + "  ·  " + clipPercent + "%";
-            if (index < 0) message = "롱폼 저장 중  ·  " + clipPercent + "%";
+            String message = tr("숏폼 렌더링 중") + "  ·  " + (index + 1) + "/" + total + "  ·  " + clipPercent + "%";
+            if (index < 0) message = tr("롱폼 저장 중…") + "  ·  " + clipPercent + "%";
             double completed = overallProgress / (double) (total * 100);
             long elapsed = Math.max(0, SystemClock.elapsedRealtime() - renderStartedElapsedMs);
             if (completed > 0.03 && elapsed > 3000) {
                 long remaining = (long) (elapsed * (1.0 / completed - 1.0));
-                message += "  ·  남은 시간 약 " + formatRemainingTime(remaining);
+                message += "  ·  " + tr("남은 시간 약") + " " + formatRemainingTime(remaining);
             }
-            statusView.setText(message);
+            statusView.setText(tr(message));
             ProcessingService.update(this, message, (overallProgress * 100) / (total * 100));
         }
         if (state != Transformer.PROGRESS_STATE_NOT_STARTED) {
@@ -2157,10 +2206,9 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private static String formatRemainingTime(long millis) {
-        long seconds = Math.max(1, millis / 1000);
-        if (seconds < 60) return seconds + "초";
-        return (seconds / 60) + "분 " + (seconds % 60) + "초";
+    private String formatRemainingTime(long millis) {
+        int seconds = (int) Math.min(Integer.MAX_VALUE, Math.max(1, millis / 1000));
+        return formatClipLength(seconds);
     }
 
     private Bitmap createOverlay(Uri uri, int startSeconds, String title, String watermark, String watermarkPosition, String topicBadge) throws Exception {
@@ -2573,11 +2621,11 @@ public final class MainActivity extends Activity {
                 mainHandler.post(() -> {
                     if (isFinishing() || activityDestroyed) return;
                     String message = "네트워크 연결과 저장 공간을 확인한 후 다시 시도하세요.\n\n" + reason;
-                    statusView.setText("자막 준비를 마치지 못했습니다.");
-                    new android.app.AlertDialog.Builder(this).setTitle("자막 준비 실패").setMessage(message)
-                            .setPositiveButton("다시 시도", (d, w) -> prepareCaptions(input, cuts, title, watermark))
-                            .setNeutralButton("자막 없이 편집", (d, w) -> { currentSubtitlesEnabled = false; render.run(); })
-                            .setNegativeButton("취소", (d, w) -> finishCancelled())
+                    statusView.setText(tr("자막 준비를 마치지 못했습니다."));
+                    new android.app.AlertDialog.Builder(this).setTitle(tr("자막 준비 실패")).setMessage(message)
+                            .setPositiveButton(tr("다시 시도"), (d, w) -> prepareCaptions(input, cuts, title, watermark))
+                            .setNeutralButton(tr("자막 없이 편집"), (d, w) -> { currentSubtitlesEnabled = false; render.run(); })
+                            .setNegativeButton(tr("취소"), (d, w) -> finishCancelled())
                             .setOnCancelListener(d -> finishCancelled()).show();
                 });
             } finally { if (translator != null) translator.close(); }
@@ -2592,13 +2640,13 @@ public final class MainActivity extends Activity {
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         ProcessingService.finish(this, "편집 완료 · 영상 " + exportedVideos.size() + "편 저장");
         processingStage = "완료";
-        statusView.setText(message);
+        statusView.setText(tr(message));
         String where = "갤러리 > Movies > BinCut";
         if (!exportedSubtitles.isEmpty()) where += "\n자막: Download > BinCut > Subtitles";
         outputSummaryView.setText(message + "\n" + where);
         shareButton.setEnabled(!exportedVideos.isEmpty());
         shareSubtitlesButton.setEnabled(!exportedSubtitles.isEmpty());
-        if (!activityDestroyed) Toast.makeText(this, "BinCut 작업을 마쳤습니다.", Toast.LENGTH_LONG).show();
+        if (!activityDestroyed) Toast.makeText(this, tr("BinCut 작업을 마쳤습니다."), Toast.LENGTH_LONG).show();
         if (isFinishing() || activityDestroyed) worker.shutdown();
     }
 
@@ -2616,7 +2664,7 @@ public final class MainActivity extends Activity {
         mainHandler.post(() -> {
             if (!isRunning || activityDestroyed) return;
             processingStage = message;
-            statusView.setText(message);
+            statusView.setText(tr(message));
             progressBar.setIndeterminate(percent < 0);
             if (percent >= 0) {
                 progressBar.setMax(100);
@@ -2822,17 +2870,17 @@ public final class MainActivity extends Activity {
                 summary;
         ProcessingService.finish(this, "편집 실패 · " + failedStage);
         processingStage = "오류";
-        statusView.setText("편집이 중단되었습니다. 설정과 저장 공간을 확인해 주세요.");
+        statusView.setText(tr("편집이 중단되었습니다. 설정과 저장 공간을 확인해 주세요."));
         outputSummaryView.setText(exportedVideos.isEmpty() ? "아직 저장된 영상이 없습니다." : "완료된 숏폼 " + exportedVideos.size() + "편은 갤러리에 저장되어 있습니다.");
         shareButton.setEnabled(!exportedVideos.isEmpty());
         shareSubtitlesButton.setEnabled(!exportedSubtitles.isEmpty());
         if (!activityDestroyed && !isFinishing()) {
             new android.app.AlertDialog.Builder(this)
-                    .setTitle("편집 실패 · " + failedStage)
-                    .setMessage(summary)
-                    .setNegativeButton("로그 저장", (dialog, which) -> saveErrorLog())
-                    .setNeutralButton("오류 복사", (dialog, which) -> copyErrorLog())
-                    .setPositiveButton("확인", null)
+                    .setTitle(tr("편집 실패") + " · " + tr(failedStage))
+                    .setMessage(tr("단계") + ": " + tr(failedStage) + "\n\n" + tr(message))
+                    .setNegativeButton(tr("로그 저장"), (dialog, which) -> saveErrorLog())
+                    .setNeutralButton(tr("오류 복사"), (dialog, which) -> copyErrorLog())
+                    .setPositiveButton(tr("확인"), null)
                     .show();
         } else {
             saveErrorLog();
@@ -2844,7 +2892,7 @@ public final class MainActivity extends Activity {
         ClipboardManager clipboard = getSystemService(ClipboardManager.class);
         if (clipboard != null) {
             clipboard.setPrimaryClip(ClipData.newPlainText("BinCut 오류 로그", lastErrorDetails));
-            Toast.makeText(this, "오류 정보와 실패 단계를 복사했습니다.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, tr("오류 정보와 실패 단계를 복사했습니다."), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -2857,7 +2905,7 @@ public final class MainActivity extends Activity {
         values.put(MediaStore.Downloads.IS_PENDING, 1);
         Uri uri = getContentResolver().insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values);
         if (uri == null) {
-            Toast.makeText(this, "오류 로그 파일을 만들지 못했습니다.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, tr("오류 로그 파일을 만들지 못했습니다."), Toast.LENGTH_LONG).show();
             return;
         }
         boolean saved = false;
@@ -2869,9 +2917,9 @@ public final class MainActivity extends Activity {
             values.put(MediaStore.Downloads.IS_PENDING, 0);
             getContentResolver().update(uri, values, null, null);
             saved = true;
-            Toast.makeText(this, "Download/BinCut/Logs에 오류 로그를 저장했습니다.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, tr("Download/BinCut/Logs에 오류 로그를 저장했습니다."), Toast.LENGTH_LONG).show();
         } catch (Exception e) {
-            Toast.makeText(this, "오류 로그 저장 실패: " + readableError(e), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, tr("오류 로그 저장 실패: ") + readableError(e), Toast.LENGTH_LONG).show();
         } finally {
             if (!saved) getContentResolver().delete(uri, null, null);
         }
@@ -2886,7 +2934,7 @@ public final class MainActivity extends Activity {
         try {
             startActivity(Intent.createChooser(share, "BinCut 숏폼 공유"));
         } catch (Exception e) {
-            Toast.makeText(this, "공유 앱을 찾지 못했습니다.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, tr("공유 앱을 찾지 못했습니다."), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -2899,7 +2947,7 @@ public final class MainActivity extends Activity {
         try {
             startActivity(Intent.createChooser(share, "BinCut 자막 공유"));
         } catch (Exception e) {
-            Toast.makeText(this, "자막을 공유할 앱을 찾지 못했습니다.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, tr("자막을 공유할 앱을 찾지 못했습니다."), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -2931,7 +2979,7 @@ public final class MainActivity extends Activity {
         EditText input = new EditText(this);
         input.setSingleLine(true);
         input.setText(value);
-        input.setHint(hint);
+        input.setHint(tr(hint));
         input.setHintTextColor(Color.rgb(108, 119, 110));
         input.setTextColor(TEXT);
         input.setTextSize(14);
@@ -2976,7 +3024,7 @@ public final class MainActivity extends Activity {
 
     private TextView label(String value, int sp, int color, boolean bold) {
         TextView view = new TextView(this);
-        view.setText(value);
+        view.setText(tr(value));
         view.setTextColor(color);
         view.setTextSize(sp);
         if (bold) view.setTypeface(view.getTypeface(), android.graphics.Typeface.BOLD);
@@ -2986,7 +3034,7 @@ public final class MainActivity extends Activity {
 
     private Button button(String value, boolean primary) {
         Button button = new Button(this);
-        button.setText(value);
+        button.setText(tr(value));
         button.setAllCaps(false);
         button.setTextSize(14);
         button.setTypeface(button.getTypeface(), android.graphics.Typeface.BOLD);
@@ -3357,11 +3405,6 @@ public final class MainActivity extends Activity {
         if (studio != null && selectedTab == 0 && !studio.welcome) studio.show(0);
     }
 
-    @Override public void onRequestPermissionsResult(int code, String[] names, int[] grants) {
-        super.onRequestPermissionsResult(code, names, grants);
-        if (code == REQUEST_VIDEO_PERMISSION && studio != null) studio.returnFromAccess();
-    }
-
     @Override protected void onResume() {
         super.onResume();
         if (studio != null) studio.resumed();
@@ -3391,9 +3434,8 @@ public final class MainActivity extends Activity {
         private final Mark[] navIcons = new Mark[5];
         private LinearLayout bottom, languageBox, resultArea, sourceStrip;
         private View editor;
-        private boolean welcome, loaded, requestInFlight, leftForSettings;
+        private boolean welcome;
         private int epoch;
-        private String access;
         private final int pad = dp(20);
 
         private int d(int value) { return dp(value); }
@@ -3429,7 +3471,7 @@ public final class MainActivity extends Activity {
             v.setMinimumHeight(d(48));
         }
         private TextView type(String text, int sp, int color, boolean strong) {
-            TextView t = new TextView(a); t.setText(text);
+            TextView t = new TextView(a); t.setText(tr(text));
             t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,sp); t.setTextColor(color);
             t.setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, strong ? 700 : 400, false));
             t.setIncludeFontPadding(true); t.setGravity(Gravity.CENTER_VERTICAL);
@@ -3437,7 +3479,7 @@ public final class MainActivity extends Activity {
             return t;
         }
         private Button action(String text, boolean primary, Runnable fn) {
-            Button b = new Button(a); b.setAllCaps(false); b.setText(text);
+            Button b = new Button(a); b.setAllCaps(false); b.setText(tr(text));
             b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,16);
             b.setTextColor(new android.content.res.ColorStateList(new int[][]{
                     {-android.R.attr.state_enabled},{}},new int[]{0xff838991,primary ? BG : INK}));
@@ -3448,7 +3490,7 @@ public final class MainActivity extends Activity {
         }
         private Mark mark(String icon,int color) { return new Mark(icon,color); }
         private View iconButton(String name,String label,Runnable fn) {
-            LinearLayout b = line(); b.setGravity(Gravity.CENTER); b.setContentDescription(label);
+            LinearLayout b = line(); b.setGravity(Gravity.CENTER); b.setContentDescription(tr(label));
             b.setMinimumWidth(d(48)); b.addView(mark(name,INK),lp(d(24),d(24)));
             touch(b,0,18,fn); return b;
         }
@@ -3465,7 +3507,7 @@ public final class MainActivity extends Activity {
             android.content.res.Configuration c=getResources().getConfiguration();
             return c.fontScale >= 1.3f || c.screenWidthDp < 355;
         }
-        private void hint(String text) { android.widget.Toast.makeText(a,text,android.widget.Toast.LENGTH_SHORT).show(); }
+        private void hint(String text) { android.widget.Toast.makeText(a,tr(text),android.widget.Toast.LENGTH_SHORT).show(); }
         private void mount() {
             appRoot = col(); appRoot.setBackgroundColor(BG);
             getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
@@ -3502,8 +3544,7 @@ public final class MainActivity extends Activity {
                 row.addView(cell,new LinearLayout.LayoutParams(0,F,1f));
             }
             appRoot.addView(bottom,lp(F,W)); setContentView(appRoot);
-            access=accessLabel();
-            welcome=!prefs.getBoolean("intro_done",false) && !hasVideoLibraryPermission();
+            welcome=!prefs.getBoolean("intro_done",false);
             if(welcome) intro(); else { prefs.edit().putBoolean("intro_done",true).apply(); show(0); }
             appRoot.requestApplyInsets();
         }
@@ -3514,10 +3555,10 @@ public final class MainActivity extends Activity {
             LinearLayout tile=line(); tile.setGravity(Gravity.CENTER); tile.setBackground(shape(SHADE,23));
             tile.addView(mark("gallery",LIME),lp(d(36),d(36))); p.addView(tile,lp(d(72),d(72)));
             gap(p,22); p.addView(type("동영상을 불러올까요?",27,INK,true),lp(F,W)); gap(p,12);
-            p.addView(type("갤러리에서 편집할 영상을 고르려면 동영상 접근을 허용해 주세요.",16,SUB,false),lp(F,W));
-            gap(p,12); p.addView(type("건너뛰어도 파일을 직접 선택해 편집할 수 있어요.",15,SUB,false),lp(F,W));
+            p.addView(type("파일 선택기에서 편집할 영상을 직접 고를 수 있어요.",16,SUB,false),lp(F,W));
+            gap(p,12); p.addView(type("선택한 영상만 BinCut에서 열 수 있어요.",15,SUB,false),lp(F,W));
             gap(p,32); p.addView(new View(a),grow());
-            p.addView(action("접근 권한 설정",true,()->finishIntro(true)),lp(F,W)); gap(p,8);
+            p.addView(action("동영상 선택",true,()->finishIntro(true)),lp(F,W)); gap(p,8);
             p.addView(action("건너뛰기",false,()->finishIntro(false)),lp(F,W));
             tabHost.removeAllViews(); tabHost.addView(scroll(p),new FrameLayout.LayoutParams(F,F));
         }
@@ -3525,50 +3566,12 @@ public final class MainActivity extends Activity {
             if (!welcome) return;
             prefs.edit().putBoolean("intro_done",true).apply(); welcome=false;
             show(0); appRoot.requestApplyInsets();
-            if (ask && !hasVideoLibraryPermission()) askAccess();
+            if (ask) chooseVideo();
         }
-        private void askAccess() {
-            if (requestInFlight) return;
-            requestInFlight=true;
-            prefs.edit().putBoolean("asked",true).apply();
-            try { requestVideoLibraryPermission(); }
-            catch (RuntimeException e) { requestInFlight=false; appDetails(); }
-        }
-        private String accessLabel() {
-            if (!hasVideoLibraryPermission()) return "허용 안 함";
-            if (android.os.Build.VERSION.SDK_INT>=34 &&
-                checkSelfPermission("android.permission.READ_MEDIA_VIDEO") != PackageManager.PERMISSION_GRANTED) return "선택한 동영상";
-            return "모든 동영상";
-        }
-        private void returnFromAccess() {
-            requestInFlight=false;
-            access=accessLabel();
-            if (!welcome && selectedTab!=2) show(selectedTab);
-        }
-        private void resumed() {
-            boolean fromSettings=leftForSettings; leftForSettings=false;
-            if (welcome || requestInFlight) return;
-            if (fromSettings || !accessLabel().equals(access) || (loaded && selectedTab==1 &&
-                android.os.Build.VERSION.SDK_INT>=34)) returnFromAccess();
-            loaded=true;
-        }
-        private void appDetails() {
-            launch(new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    android.net.Uri.parse("package:"+getPackageName())));
-        }
+        private void resumed() { }
         private boolean launch(android.content.Intent intent) {
-            try { startActivity(intent); leftForSettings=true; return true; }
+            try { startActivity(intent); return true; }
             catch (RuntimeException ignored) { return false; }
-        }
-        private void manageAccess() {
-            if (!hasVideoLibraryPermission() && !prefs.getBoolean("asked",false)) { askAccess(); return; }
-            if (android.os.Build.VERSION.SDK_INT>=34 && hasVideoLibraryPermission() &&
-                    checkSelfPermission("android.permission.READ_MEDIA_VIDEO") != PackageManager.PERMISSION_GRANTED) {
-                new android.app.AlertDialog.Builder(a).setTitle("동영상 접근")
-                    .setItems(new String[]{"동영상 다시 선택","앱 권한 설정"},(dialog,index)->{
-                        if(index==0) askAccess(); else appDetails();
-                    }).show();
-            } else appDetails();
         }
         private void displaySettings() {
             if (!launch(new android.content.Intent("android.settings.TEXT_READING_SETTINGS"))
@@ -3647,16 +3650,6 @@ public final class MainActivity extends Activity {
             if(id==0) { top.addView(feature(),lp(F,W)); heading(top,"최근 작업"); }
             if(id==1) {
                 top.addView(action("파일에서 선택",false,()->chooseVideo()),lp(F,W)); gap(top,12);
-                if (!hasVideoLibraryPermission()) {
-                    gap(top,22);
-                    top.addView(type("갤러리 접근이 꺼져 있어요",19,INK,true),lp(F,W)); gap(top,8);
-                    top.addView(type("이 기기의 동영상 목록을 보려면 접근을 허용해 주세요.",15,SUB,false),lp(F,W));
-                    gap(top,16); top.addView(action("동영상 접근 설정",true,this::manageAccess),lp(F,W));
-                    return scroll(top);
-                }
-                if(android.os.Build.VERSION.SDK_INT>=34 && checkSelfPermission("android.permission.READ_MEDIA_VIDEO") != PackageManager.PERMISSION_GRANTED) {
-                    top.addView(menu("gallery","선택한 동영상만 표시","변경",this::manageAccess),lp(F,W));
-                }
             }
             if(id==3 && !exportedSubtitles.isEmpty()) {
                 top.addView(menu("text","최근 자막 공유","SRT",()->shareSubtitles()),lp(F,W)); gap(top,12);
@@ -3691,7 +3684,7 @@ public final class MainActivity extends Activity {
                 try {
                     for(VideoItem item:queryVideos(id!=1)){
                         if(id==0 && entries.size()>=6) break;
-                        String info=formatDuration(item.durationSeconds)+"  ·  "+formatStorageSize(item.sizeBytes);
+                        String info=item.durationSeconds > 0 ? formatDuration(item.durationSeconds)+"  ·  "+formatStorageSize(item.sizeBytes) : formatStorageSize(item.sizeBytes);
                         addMedia(entries,new Media(item.uri,item.name,info,true));
                     }
                 } catch(RuntimeException ex) { failed=true; }
@@ -3709,8 +3702,8 @@ public final class MainActivity extends Activity {
                 if(id==0 && rows.size()>=6) break;
                 rows.add(m);
             }
-            if (rows.isEmpty()) status.setText(error?"목록을 불러올 수 없어요. 잠시 후 다시 열어 주세요.":
-                id==0?"편집하거나 공유한 영상이 여기에 표시돼요.":id==1?"표시할 동영상이 없어요.":"저장한 숏폼이 여기에 표시돼요.");
+            if (rows.isEmpty()) status.setText(tr(error?"목록을 불러올 수 없어요. 잠시 후 다시 열어 주세요.":
+                id==0?"편집하거나 공유한 영상이 여기에 표시돼요.":id==1?"표시할 동영상이 없어요.":"저장한 숏폼이 여기에 표시돼요."));
             else status.setVisibility(View.GONE);
             adapter.notifyDataSetChanged();
         }
@@ -3732,7 +3725,7 @@ public final class MainActivity extends Activity {
             row.addView(detail,fill());
             if(id!=1) row.addView(iconButton("more",m.name+" 작업",()->{
                 new android.app.AlertDialog.Builder(a).setTitle(m.name)
-                    .setItems(m.video?new String[]{"공유","다시 편집"}:new String[]{"공유"},(dialog,which)->{
+                    .setItems(trArray(m.video?new String[]{"공유","다시 편집"}:new String[]{"공유"}),(dialog,which)->{
                         if(which==0) shareSingleMedia(m.uri,m.video?"영상 공유":"사진 공유");
                         else openEditorWithVideo(m.uri,m.name);
                     }).show();
@@ -3760,20 +3753,22 @@ public final class MainActivity extends Activity {
             menuRow(p,"person","기본 크레딧","",this::rename);
             menuRow(p,"folder","저장 위치","",this::folders);
             heading(p,"설정");
-            menuRow(p,"shield","동영상 접근",accessLabel(),this::manageAccess);
+            menuRow(p,"gallery","동영상 선택","파일 선택기",MainActivity.this::chooseVideo);
             menuRow(p,"text","글자 크기","휴대폰 설정",this::displaySettings);
             menuRow(p,"info","앱 정보","",this::about);
             menuRow(p,"shield","개인정보 처리방침","",this::privacy);
             return scroll(p);
         }
         private void privacy() {
-            try (java.io.InputStream in=getAssets().open("privacy-ko.txt")) {
+            String language = getResources().getConfiguration().getLocales().get(0).getLanguage();
+            if (!Arrays.asList("ko", "en", "ja", "zh", "es").contains(language)) language = "en";
+            try (java.io.InputStream in=getAssets().open("privacy-" + language + ".txt")) {
                 java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
                 byte[] buffer=new byte[2048]; int size;
                 while ((size=in.read(buffer))!=-1) bytes.write(buffer,0,size);
                 String text=new String(bytes.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
-                new android.app.AlertDialog.Builder(a).setTitle("개인정보 처리방침").setMessage(text)
-                    .setPositiveButton("닫기",null).show();
+                new android.app.AlertDialog.Builder(a).setTitle(tr("개인정보 처리방침")).setMessage(text)
+                    .setPositiveButton(tr("닫기"),null).show();
             } catch (java.io.IOException e) { hint("개인정보 처리방침을 열 수 없어요."); }
         }
         private void rename() {
@@ -3782,8 +3777,8 @@ public final class MainActivity extends Activity {
             EditText input=field(before,"@채널명");
             input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(20)});
             wrap.addView(input,lp(F,W));
-            new android.app.AlertDialog.Builder(a).setTitle("기본 크레딧").setMessage("편집할 때 사용할 채널명을 입력해 주세요.")
-                .setView(wrap).setNegativeButton("취소",null).setPositiveButton("저장",(dialog,which)->{
+            new android.app.AlertDialog.Builder(a).setTitle(tr("기본 크레딧")).setMessage(tr("편집할 때 사용할 채널명을 입력해 주세요."))
+                .setView(wrap).setNegativeButton(tr("취소"),null).setPositiveButton(tr("저장"),(dialog,which)->{
                     String value=input.getText().toString().trim();
                     if(value.isEmpty()) value="@BinCut";
                     prefs.edit().putString("credit",value).apply();
@@ -3791,8 +3786,8 @@ public final class MainActivity extends Activity {
                 }).show();
         }
         private void folders() {
-            new android.app.AlertDialog.Builder(a).setTitle("저장 위치")
-                .setItems(new String[]{"영상   Movies/BinCut","자막   Download/BinCut/Subtitles"},(dlg,i)->{
+            new android.app.AlertDialog.Builder(a).setTitle(tr("저장 위치"))
+                .setItems(trArray(new String[]{"영상   Movies/BinCut","자막   Download/BinCut/Subtitles"}),(dlg,i)->{
                     android.net.Uri path=android.provider.DocumentsContract.buildDocumentUri(
                         "com.android.externalstorage.documents","primary:"+(i==0?"Movies/BinCut":"Download/BinCut/Subtitles"));
                     if(!launch(new android.content.Intent(android.content.Intent.ACTION_VIEW)
@@ -3806,16 +3801,16 @@ public final class MainActivity extends Activity {
             catch(android.content.pm.PackageManager.NameNotFoundException ignored) {}
             android.app.AlertDialog.Builder builder=new android.app.AlertDialog.Builder(a)
                 .setTitle(getApplicationInfo().loadLabel(getPackageManager())+" "+version)
-                .setMessage("원본은 그대로 두고 편집한 영상만 기기에 저장해요.")
-                .setPositiveButton("닫기",null);
+                .setMessage(tr("원본은 그대로 두고 편집한 영상만 기기에 저장해요."))
+                .setPositiveButton(tr("닫기"),null);
             if(lastErrorDetails!=null && !lastErrorDetails.isEmpty())
-                builder.setNeutralButton("오류 기록 저장",(dialog,i)->saveErrorLog());
+                builder.setNeutralButton(tr("오류 기록 저장"),(dialog,i)->saveErrorLog());
             builder.show();
         }
 
         private EditText field(String value,String hint) {
             EditText input=new EditText(a); input.setText(value);
-            input.setContentDescription(hint); input.setHint(hint);
+            input.setContentDescription(tr(hint)); input.setHint(tr(hint));
             input.setTextColor(INK); input.setHintTextColor(SUB);
             input.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,16);
             input.setBackground(shape(RAISED,12)); input.setMinimumHeight(d(50));
@@ -3838,7 +3833,7 @@ public final class MainActivity extends Activity {
             r.addView(v,large()?lp(F,W):lp(W,W)); host.addView(r,lp(F,W)); return v;
         }
         private void toggle(LinearLayout host,String name,boolean initial,android.widget.CompoundButton.OnCheckedChangeListener change) {
-            android.widget.Switch sw=new android.widget.Switch(a); sw.setText(name); sw.setTextColor(INK);
+            android.widget.Switch sw=new android.widget.Switch(a); sw.setText(tr(name)); sw.setTextColor(INK);
             sw.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,16); sw.setSwitchPadding(d(12));
             sw.setMinHeight(d(58)); sw.setPadding(0,d(8),0,d(8)); sw.setChecked(initial);
             int[][] states=new int[][]{{android.R.attr.state_checked},{}};
@@ -3904,7 +3899,7 @@ public final class MainActivity extends Activity {
             languageBox.setVisibility(createSubtitles?View.VISIBLE:View.GONE);
             heading(page,"추가 설정");
             LinearLayout style=fold(page,"제목·배지·크레딧");
-            heading(style,"숏폼 제목"); titleInput=field("BinCut 하이라이트","숏폼 제목"); style.addView(titleInput,lp(F,W));
+            heading(style,"숏폼 제목"); titleInput=field(tr("BinCut 하이라이트"),"숏폼 제목"); style.addView(titleInput,lp(F,W));
             topicBadgeView=setting(style,"상단 배지",topicBadgeSummary(),()->showTopicBadgePicker());
             rule(style); heading(style,"크레딧");
             watermarkInput=field(prefs.getString("credit","@BinCut"),"크레딧"); style.addView(watermarkInput,lp(F,W));
@@ -3938,11 +3933,11 @@ public final class MainActivity extends Activity {
         private void syncEditor() {
             boolean chosen=sourceUri!=null;
             sourceStrip.setVisibility(chosen?View.VISIBLE:View.GONE);
-            editButton.setText(!chosen?"영상 선택":isRunning?"편집 중…":"스토리 구간 선택");
+            editButton.setText(tr(!chosen?"영상 선택":isRunning?"편집 중…":"스토리 구간 선택"));
             boolean ready=!isRunning && (!chosen || sourceDurationSeconds>=10);
             editButton.setEnabled(ready); editButton.setAlpha(ready?1f:0.55f);
             String status=statusView.getText().toString();
-            boolean quiet=status.isEmpty() || status.startsWith("영상이 준비되었습니다");
+            boolean quiet=status.isEmpty() || status.equals(tr("영상이 준비되었습니다. 길이와 개수를 정한 뒤 시작하세요."));
             statusView.setVisibility(quiet?View.GONE:View.VISIBLE);
             boolean finished=!isRunning && !exportedVideos.isEmpty();
             resultArea.setVisibility(finished?View.VISIBLE:View.GONE);

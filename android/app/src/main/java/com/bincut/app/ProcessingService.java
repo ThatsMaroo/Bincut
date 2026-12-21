@@ -72,7 +72,7 @@ public final class ProcessingService extends Service {
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(new NotificationChannel(
-                    CHANNEL_ID, "BinCut 영상 처리", NotificationManager.IMPORTANCE_LOW));
+                    CHANNEL_ID, UiStrings.translate(getResources(), "BinCut 영상 처리"), NotificationManager.IMPORTANCE_LOW));
         }
     }
 
@@ -132,8 +132,8 @@ public final class ProcessingService extends Service {
                 ? new Notification.Builder(this, CHANNEL_ID)
                 : new Notification.Builder(this);
         builder.setSmallIcon(android.R.drawable.stat_sys_upload)
-                .setContentTitle("BinCut 영상 처리 중")
-                .setContentText(message)
+                .setContentTitle(UiStrings.translate(getResources(), "BinCut 영상 처리 중"))
+                .setContentText(UiStrings.translate(getResources(), message))
                 .setContentIntent(pendingIntent)
                 .setOnlyAlertOnce(true)
                 .setAutoCancel(progress >= 100)

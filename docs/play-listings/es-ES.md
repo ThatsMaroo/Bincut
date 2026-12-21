@@ -19,4 +19,4 @@ Con BinCut puedes convertir vídeos largos en clips verticales. Revisa los momen
 El vídeo original se conserva. Puede que necesites conexión a internet para descargar los modelos de voz y traducción la primera vez.
 
 ## Novedades
-Mejoramos las sugerencias de momentos destacados y la legibilidad de la interfaz.
+Añadimos cinco idiomas a la interfaz y mejoramos la selección de vídeo y los avisos de descarga de modelos de subtítulos.

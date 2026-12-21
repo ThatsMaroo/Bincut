@@ -1,58 +1,43 @@
-# BinCut Google Play 출시 준비
+# BinCut Google Play 출시 가이드
 
-## 현재 소스
+## 출시 후보
 
-- Android Studio 프로젝트는 `android/`에 있다. 앱 ID는 `com.bincut.app`, 버전은 `1.2.1`(코드 5), 최소 Android 10, 대상 API 36이다. 현재 ARM64만 포함한다.
-- 홈과 설정의 가독성을 개선하고 `HighlightRanker`를 실제 후보 선택에 연결했다. 추천기가 원하는 편수를 채울 수 있도록 남은 구간을 확인한다.
-- `HighlightRankerTest` 7개와 Gradle 단위 테스트, `bundleRelease`, `lintRelease`가 통과했다. ARM64 네이티브 라이브러리의 ELF LOAD 정렬은 16KB다. 실기기 검증은 남아 있다.
-- 스토어 아이콘과 대표 이미지는 `docs/play-assets/`에 있다. 실제 앱 스크린샷은 실기기 또는 에뮬레이터에서 촬영한다.
-- 서명한 `BinCut-1.2.1-signed.aab`를 생성했다. SHA-256은 `fd3f2256f257276578aae9f81437715d7426b67d82b5fa580289c2116b2b765d`다.
+- Android 프로젝트는 `android/`에 있습니다. 앱 ID는 `com.bincut.app`, 버전은 1.2.2(코드 6), 최소 Android 10, 대상 API 36입니다. 현재 ARM64 기기를 대상으로 빌드합니다.
+- 앱 UI와 개인정보 안내에 한국어, 영어, 일본어, 중국어 간체, 스페인어 리소스를 추가했습니다. 일부 오류 메시지와 자동 생성 배지에는 한국어가 남을 수 있습니다. 실기기에서 언어별 검수를 진행하세요.
+- 파일 선택기로 사용자가 고른 영상과 앱이 만든 결과에 접근합니다. 갤러리는 선택 기록을 표시합니다. 기기 전체 동영상 접근 권한은 요청하지 않습니다.
+- 언어별 등록 문구는 [play-listings](play-listings/README.md), 아이콘과 대표 이미지는 `docs/play-assets/`에 있습니다. 실제 앱 화면 스크린샷은 별도로 촬영해야 합니다.
 
-## 업로드 키
+## 준비 및 등록 순서
 
-이 PC의 `.bincut-tools/play-upload/`에 새 업로드 키와 Windows 사용자 계정으로 암호화한 비밀번호가 있다. 둘 다 Git에서 제외된다. 이 키를 Play의 최초 업로드 키로 사용하기 전에 안전한 별도 백업을 준비한다. DPAPI 비밀번호 파일은 다른 Windows 계정이나 PC에서 바로 복호화되지 않는다. 키와 비밀번호를 공개 저장소에 올리지 않는다.
+1. Play Console 계정의 신원·연락처·Android 기기 인증 상태를 확인합니다. 인증이 끝나야 앱 생성이 가능할 수 있습니다.
+2. 실제 ARM64 기기에서 영상 선택, 취소, 하이라이트 미리보기와 시간 조정, 자막 다운로드 동의, 내보내기, 공유, 롱폼 정리를 확인합니다. 언어별 화면과 큰 글자 설정도 점검합니다.
+3. 앱을 만들고 기본 언어, 앱 유형, 무료·유료 여부와 공개 문의 이메일을 지정합니다. Play App Signing 약관은 계정 소유자가 검토합니다.
+4. 스토어 등록정보의 번역 관리에서 언어를 추가하고 [각 문구](play-listings/README.md)를 입력합니다. 실제 앱 스크린샷 2장 이상과 스토어 이미지를 올립니다. 배포 국가 설정도 별도로 확인합니다.
+5. `docs/privacy.html`을 공개 HTTPS 페이지에 게시합니다. 운영 주체와 문의 경로가 실제로 사용 가능한지 확인한 뒤 Play Console에 URL을 입력합니다. 앱 내 정책과 내용이 일치해야 합니다.
+6. 데이터 보안, 광고 여부, 대상 연령, 콘텐츠 등급과 기타 앱 콘텐츠 선언을 실제 앱 및 포함된 SDK 동작에 맞게 작성합니다. ML Kit의 진단 데이터 안내를 확인합니다.
+7. 서명한 AAB를 내부 테스트에 올려 설치를 확인하고 비공개 테스트를 시작합니다. 신규 개인 계정에 적용되는 경우 12명 이상이 14일 연속 참여한 뒤 프로덕션 액세스를 신청합니다.
+8. 프로덕션 액세스와 앱 심사가 승인되면 국가, 출시 버전과 배포 범위를 확인하고 정식 출시합니다.
 
-같은 Windows 계정에서 새 AAB를 서명하려면 `tools/Sign-PlayBundle.ps1 -Bundle <AAB 경로> -JavaHome <JDK 경로> -Output <새 출력 경로>`를 실행한다. 키를 잃어버린 경우 Play App Signing의 업로드 키 재설정 절차를 확인한다.
+## 업로드 키와 빌드
 
-## 스토어 등록정보 초안
+`.bincut-tools/play-upload/`의 업로드 키와 DPAPI 비밀번호 파일은 Git에서 제외됩니다. 최초 등록 전에 키와 복구 가능한 비밀번호를 안전한 별도 장소에 백업하세요. DPAPI 파일은 다른 Windows 계정이나 PC에서 바로 복호화할 수 없습니다. 키와 비밀번호는 GitHub에 올리지 않습니다.
 
-| 항목 | 내용 |
-| --- | --- |
-| 앱 이름 | BinCut |
-| 유형 | 앱 |
-| 카테고리 후보 | 동영상 플레이어 및 편집기 |
-| 짧은 설명 | 긴 영상에서 하이라이트를 골라 자막이 있는 세로 숏폼을 만드세요. |
-| 기본 언어 | 한국어 |
+같은 Windows 계정에서 `tools/Sign-PlayBundle.ps1 -Bundle <AAB 경로> -JavaHome <JDK 경로> -Output <새 경로>`로 서명합니다. 새 Play 업로드에는 기존에 등록한 업로드 키와 동일한 키를 사용하세요.
 
-상세 설명 초안
+Android UI 번역은 `tools/ui-translations.tsv`를 수정한 뒤 `node tools/generate-ui-strings.cjs`로 생성합니다. 개인정보 안내는 앱의 `assets/privacy-*.txt`를 수정한 뒤 `node tools/generate-privacy-page.cjs`로 웹 페이지를 생성합니다.
 
-> BinCut으로 긴 영상을 짧은 영상으로 편집하세요. 원본에서 추천 구간을 고르고 시작 시점과 길이를 조정할 수 있습니다. 자동 자막과 번역, 제목과 크레딧을 설정하고 MP4와 SRT 파일을 기기에 저장하세요. 롱폼 정리에서는 정지 구간을 찾아 필요한 구간만 선택해 제거할 수 있습니다. 완성된 영상은 작품에서 재생하고 원하는 앱으로 공유할 수 있습니다. 음성 및 번역 모델을 처음 내려받을 때 인터넷 연결이 필요할 수 있습니다.
+## 남은 확인 사항
 
-## 출시 순서
+- 실제 기기에서 모델 다운로드, 메모리 사용, 결과 저장과 공유를 검증합니다. 언어별 문구의 자연스러움과 긴 문자열의 잘림을 원어민과 확인합니다.
+- 파일 선택 기록에는 접근이 취소되거나 삭제된 문서가 있을 수 있습니다. 파일 선택기로 다시 선택할 수 있습니다.
+- Google Play에서 지원하는 배포 국가를 확인합니다. 중국어 간체 등록정보는 싱가포르 등 해당 언어 사용자를 위한 것입니다. 중국 본토 배포에는 별도 유통 및 현지 요건 검토가 필요합니다.
 
-1. Play Console에서 신원 확인 결과를 기다리고 Play Console 모바일 앱으로 Android 기기 인증을 마친다. 전화번호 인증 안내도 확인한다.
-2. 앱 만들기에서 이름, 언어, 무료·유료 여부와 연락처를 지정한다. 앱 서명 약관과 배포 관련 선언은 계정 소유자가 검토하고 수락한다.
-3. Android Studio에서 `android/`를 열고 SDK 약관을 검토한다. 단위 테스트와 린트를 실행하고 실제 기기에서 영상 선택, 추천, 자막, 렌더링, 공유, 롱폼 정리를 확인한다.
-4. Generate Signed Bundle / APK에서 Android App Bundle을 선택한다. 업로드 키를 만들거나 기존 키를 사용한다. 키와 비밀번호는 저장소 밖에 안전하게 백업한다. Play App Signing을 설정한다.
-5. 등록정보에 위 설명과 `docs/play-assets/` 이미지를 넣고 실제 앱 화면을 촬영한 스크린샷을 추가한다. 문의 이메일은 공개할 주소를 직접 정한다.
-6. 개인정보 처리방침을 공개 HTTPS 페이지로 호스팅하고 Play Console에 URL을 입력한다. `docs/privacy.html`은 게시용 초안이다. 공개 전에 운영 주체와 연락 방법을 확인한다.
-7. 데이터 보안, 광고 여부, 대상 연령, 콘텐츠 등급, 동영상 권한 및 기타 앱 콘텐츠 선언을 작성한다. 실제 SDK 동작과 설정을 확인하고 답변한다.
-8. AAB를 내부 또는 비공개 테스트에 올린다. 신규 개인 계정은 12명 이상이 14일 연속 참여한 비공개 테스트 후 프로덕션 액세스를 신청한다.
-9. 프로덕션 액세스와 앱 심사가 승인되면 국가와 배포 범위를 확인하고 정식 출시한다.
+## 공식 자료
 
-## 정책 확인 사항
-
-- 현재 앱은 `READ_MEDIA_VIDEO`를 사용한다. 광범위한 동영상 접근이 핵심 기능에 꼭 필요한지 검토한다. Play의 권한 선언 승인이 필요할 수 있으며, 파일 선택기로 충분하다면 권한을 제거하고 갤러리 흐름을 수정해야 한다.
-- ML Kit 번역은 기기·앱 정보, 설치 식별자, 성능 지표, 언어 설정 등의 진단 정보를 처리할 수 있다. 데이터 보안 답변은 사용 버전의 공식 문서와 병합 매니페스트를 확인한다.
-- Vosk 등 네이티브 라이브러리의 16 KB 페이지 크기 호환성과 출시 AAB의 지원 기기를 확인한다.
-- 기존 개발용 APK와 Play 배포판은 앱 ID 또는 서명이 달라 서로 덮어 설치되지 않을 수 있다.
-
-공식 안내
-
-- https://support.google.com/googleplay/android-developer/answer/9859152
-- https://support.google.com/googleplay/android-developer/answer/14151465
-- https://support.google.com/googleplay/android-developer/answer/11926878
-- https://support.google.com/googleplay/android-developer/answer/9859455
-- https://support.google.com/googleplay/android-developer/answer/16935362
-- https://developers.google.com/ml-kit/android-data-disclosure
-- https://developer.android.com/studio/publish/app-signing
+- [스토어 등록정보](https://support.google.com/googleplay/android-developer/answer/9859152)
+- [번역 관리](https://support.google.com/googleplay/android-developer/answer/9844778)
+- [비공개 테스트](https://support.google.com/googleplay/android-developer/answer/14151465)
+- [앱 콘텐츠 및 개인정보 처리방침](https://support.google.com/googleplay/android-developer/answer/9859455)
+- [사진·동영상 권한](https://support.google.com/googleplay/android-developer/answer/16935362)
+- [ML Kit 데이터 안내](https://developers.google.com/ml-kit/android-data-disclosure)
+- [Play App Signing](https://developer.android.com/studio/publish/app-signing)

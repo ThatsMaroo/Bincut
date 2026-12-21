@@ -19,4 +19,4 @@ Turn long videos into short vertical clips with BinCut. Review suggested highlig
 Your original video stays intact. An internet connection may be needed to download speech and translation models the first time.
 
 ## Release notes
-Improved highlight suggestions and screen readability.
+Added five interface languages, with improvements to video selection and subtitle model download prompts.

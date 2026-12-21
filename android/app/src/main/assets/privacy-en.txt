@@ -1,0 +1,11 @@
+BinCut Privacy Policy
+
+BinCut edits videos you select on your device. It accesses only files you select through the file picker and videos it creates. Recent selections may be retained on the device so you can reopen them.
+
+Video, audio and subtitles are analyzed and edited on the device. Vosk speech models are downloaded from alphacephei.com. Translation models may be downloaded through Google ML Kit. Network connection information may be transmitted to these services during downloads.
+
+Google ML Kit may collect device and app information, installation identifiers, performance metrics and language settings for diagnostics and usage analytics. See https://developers.google.com/ml-kit/android-data-disclosure for details.
+
+Edited videos and subtitles are saved on your device. When you share a file, it is passed to the app you choose. You can delete saved results using your gallery or files app. Removing BinCut or clearing its data deletes internal models and settings. Separately saved results may remain on the device.
+
+For questions, visit https://github.com/ThatsMaroo/Bincut/issues . Do not post personal information or videos on the public issue tracker.
