@@ -2086,59 +2086,14 @@ public final class MainActivity extends Activity {
 
     private List<Cut> chooseCuts(AudioAnalysis analysis, int duration, int length, int count,
                                  boolean scoreSound, boolean prioritizeVoice) {
-        int maxStart = Math.max(0, duration - length);
-        List<Cut> candidates = new ArrayList<>();
-        int stride = Math.max(2, length / 4);
-        double strongestVoiceActivity = 0.0;
-        for (double activity : analysis.voiceActivity) strongestVoiceActivity = Math.max(strongestVoiceActivity, activity);
-        boolean scoreVoice = prioritizeVoice && strongestVoiceActivity >= 0.015;
-        for (int start = 0; start <= maxStart; start += stride) {
-            double soundSum = 0.0;
-            double soundPeak = 0.0;
-            double voiceSum = 0.0;
-            double voicePeak = 0.0;
-            int samples = 0;
-            if ((scoreSound || scoreVoice) && !analysis.loudness.isEmpty()) {
-                for (int second = start; second < Math.min(duration, start + length); second++) {
-                    int position = Math.min(second, analysis.loudness.size() - 1);
-                    double sound = analysis.loudness.get(position);
-                    double voice = position < analysis.voiceActivity.size() ? analysis.voiceActivity.get(position) : 0.0;
-                    soundSum += sound;
-                    soundPeak = Math.max(soundPeak, sound);
-                    voiceSum += voice;
-                    voicePeak = Math.max(voicePeak, voice);
-                    samples++;
-                }
-            }
-            double soundScore = samples == 0 ? 0 : (soundSum / samples) * 0.75 + soundPeak * 0.25;
-            double voiceScore = samples == 0 ? 0 : (voiceSum / samples) * 0.8 + voicePeak * 0.2;
-            double score = scoreVoice ? voiceScore : (scoreSound ? soundScore : 0.0);
-            candidates.add(new Cut(start, Math.min(length, duration - start), score));
+        List<Cut> cuts = new ArrayList<>();
+        if (analysis == null) return cuts;
+        for (HighlightRanker.Pick pick : HighlightRanker.rank(analysis.loudness, analysis.voiceActivity,
+                duration, length, count, scoreSound, prioritizeVoice)) {
+            cuts.add(new Cut(pick.start, Math.min(length, duration - pick.start), pick.score));
         }
-        if (candidates.isEmpty()) candidates.add(new Cut(0, Math.min(length, duration), 0));
-        candidates.sort(Comparator.comparingDouble((Cut cut) -> cut.score).reversed().thenComparingInt(cut -> cut.startSeconds));
-
-        List<Cut> selected = new ArrayList<>();
-        int desired = Math.min(count, candidates.size());
-        for (int separation : new int[]{length + 12, length + 4, length}) {
-            for (Cut candidate : candidates) {
-                boolean separated = true;
-                for (Cut picked : selected) {
-                    if (Math.abs(candidate.startSeconds - picked.startSeconds) < separation) {
-                        separated = false;
-                        break;
-                    }
-                }
-                if (separated) selected.add(candidate);
-                if (selected.size() >= desired) break;
-            }
-            if (selected.size() >= desired) break;
-        }
-        if (selected.isEmpty()) selected.add(candidates.get(0));
-        selected.sort(Comparator.comparingDouble((Cut cut) -> cut.score).reversed());
-        return selected;
+        return cuts;
     }
-
     private void renderNext(Uri input, List<Cut> cuts, int index, String title, String watermark) {
         if (index >= cuts.size()) {
             String message = "숏폼 " + exportedVideos.size() + "편 저장 완료";
@@ -3423,9 +3378,9 @@ public final class MainActivity extends Activity {
     }
 
     private final class BinCutUI {
-        private static final int BG = 0xff101214, PANEL = 0xff1c1f23, RAISED = 0xff292d32;
-        private static final int INK = 0xfff7f8fa, SUB = 0xffb6bec6, LIME = 0xffa6f432;
-        private static final int LINE = 0xff30353a, SHADE = 0xff18210f;
+        private static final int BG = 0xff0d100f, PANEL = 0xff1a201c, RAISED = 0xff29312b;
+        private static final int INK = 0xfff7faf7, SUB = 0xffc0cbc2, LIME = 0xffa6f432;
+        private static final int LINE = 0xff39443b, SHADE = 0xff23351b;
         private static final int F = -1, W = -2;
         private final MainActivity a = MainActivity.this;
         private final SharedPreferences prefs = getSharedPreferences("bincut_ui_2", MODE_PRIVATE);
@@ -3498,7 +3453,7 @@ public final class MainActivity extends Activity {
             touch(b,0,18,fn); return b;
         }
         private void heading(LinearLayout p,String title) {
-            TextView h=type(title,15,SUB,true); h.setAccessibilityHeading(true);
+            TextView h=type(title,18,INK,true); h.setAccessibilityHeading(true);
             h.setPadding(0,d(20),0,d(8)); p.addView(h,lp(F,W));
         }
         private ScrollView scroll(LinearLayout content) {
@@ -3645,6 +3600,7 @@ public final class MainActivity extends Activity {
             for (int i=0;i<5;i++) {
                 int tint=i==id?LIME:SUB;
                 navCells[i].setSelected(i==id); navLabels[i].setTextColor(tint);
+                navIcons[i].setBackground(i==id?shape(SHADE,12):null);
                 navIcons[i].tint=tint; navIcons[i].invalidate();
             }
             tabHost.removeAllViews();
@@ -3655,16 +3611,20 @@ public final class MainActivity extends Activity {
             tabHost.addView(root,new FrameLayout.LayoutParams(F,F)); appRoot.requestApplyInsets();
         }
         private View feature() {
-            LinearLayout card=col(); touch(card,LIME,23,()->{
+            LinearLayout card=col(); touch(card,PANEL,23,()->{
                 if (isRunning) switchTab(2); else chooseVideo();
             });
-            card.setPadding(pad,d(18),pad,d(19));
+            card.setPadding(pad,d(18),pad,d(18));
             LinearLayout top=line();
-            top.addView(mark("film",BG),lp(d(29),d(29)));
-            top.addView(new View(a),fill()); top.addView(mark("arrow",BG),lp(d(27),d(27)));
-            card.addView(top,lp(F,W)); gap(card,24);
-            card.addView(type(isRunning?"편집으로 돌아가기":"새 숏폼 만들기",24,BG,true),lp(F,W));
-            gap(card,3); card.addView(type(isRunning?processingStage:"파일에서 동영상 선택",15,0xff34451b,false),lp(F,W));
+            top.addView(mark("film",LIME),lp(d(26),d(26))); gap(top,8);
+            top.addView(type("숏폼 제작",14,LIME,true),fill());
+            card.addView(top,lp(F,W)); gap(card,12);
+            card.addView(type(isRunning?"편집으로 돌아가기":"새 숏폼 만들기",26,INK,true),lp(F,W));
+            gap(card,4); card.addView(type(isRunning?processingStage:"긴 영상에서 하이라이트를 골라요",16,SUB,false),lp(F,W));
+            gap(card,16);
+            TextView cta=type(isRunning?"편집 계속하기":"동영상 선택   →",16,BG,true);
+            cta.setGravity(Gravity.CENTER); cta.setPadding(d(12),d(12),d(12),d(12));
+            cta.setBackground(shape(LIME,14)); card.addView(cta,lp(F,W));
             return card;
         }
         private final class Media {
@@ -3803,7 +3763,18 @@ public final class MainActivity extends Activity {
             menuRow(p,"shield","동영상 접근",accessLabel(),this::manageAccess);
             menuRow(p,"text","글자 크기","휴대폰 설정",this::displaySettings);
             menuRow(p,"info","앱 정보","",this::about);
+            menuRow(p,"shield","개인정보 처리방침","",this::privacy);
             return scroll(p);
+        }
+        private void privacy() {
+            try (java.io.InputStream in=getAssets().open("privacy-ko.txt")) {
+                java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
+                byte[] buffer=new byte[2048]; int size;
+                while ((size=in.read(buffer))!=-1) bytes.write(buffer,0,size);
+                String text=new String(bytes.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+                new android.app.AlertDialog.Builder(a).setTitle("개인정보 처리방침").setMessage(text)
+                    .setPositiveButton("닫기",null).show();
+            } catch (java.io.IOException e) { hint("개인정보 처리방침을 열 수 없어요."); }
         }
         private void rename() {
             LinearLayout wrap=col(); wrap.setPadding(pad,d(10),pad,0);
@@ -3920,7 +3891,7 @@ public final class MainActivity extends Activity {
             step.addView(countValueView,lp(W,W));
             step.addView(iconButton("plus","한 편 늘리기",()->updateCount(1)),lp(d(48),W));
             number.addView(step,lp(W,W)); basic.addView(number,lp(F,W));
-            gap(page,12);
+            heading(page,"자막 설정");
             LinearLayout captions=group(page); languageBox=col();
             toggle(captions,"자동 자막",createSubtitles,(v,on)->{
                 createSubtitles=on; languageBox.setVisibility(on?View.VISIBLE:View.GONE);
@@ -3931,6 +3902,7 @@ public final class MainActivity extends Activity {
             TextView note=type("영상에 자막을 입히고 SRT도 저장해요. 처음에는 음성 모델을 내려받아요.",14,SUB,false);
             note.setPadding(0,0,0,d(12)); languageBox.addView(note,lp(F,W));
             languageBox.setVisibility(createSubtitles?View.VISIBLE:View.GONE);
+            heading(page,"추가 설정");
             LinearLayout style=fold(page,"제목·배지·크레딧");
             heading(style,"숏폼 제목"); titleInput=field("BinCut 하이라이트","숏폼 제목"); style.addView(titleInput,lp(F,W));
             topicBadgeView=setting(style,"상단 배지",topicBadgeSummary(),()->showTopicBadgePicker());
