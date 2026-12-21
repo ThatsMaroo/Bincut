@@ -1,5 +1,7 @@
 # BinCut Google Play 출시 가이드
 
+최근 검토 결과는 [출시 검토](PLAY-LAUNCH-REVIEW.md)를 참고하세요.
+
 ## 출시 후보
 
 - Android 프로젝트는 `android/`에 있습니다. 앱 ID는 `com.bincut.app`, 버전은 1.2.2(코드 6), 최소 Android 10, 대상 API 36입니다. 현재 ARM64 기기를 대상으로 빌드합니다.
