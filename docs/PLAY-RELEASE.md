@@ -4,8 +4,15 @@
 
 - Android Studio 프로젝트는 `android/`에 있다. 앱 ID는 `com.bincut.app`, 버전은 `1.2.1`(코드 5), 최소 Android 10, 대상 API 36이다. 현재 ARM64만 포함한다.
 - 홈과 설정의 가독성을 개선하고 `HighlightRanker`를 실제 후보 선택에 연결했다. 추천기가 원하는 편수를 채울 수 있도록 남은 구간을 확인한다.
-- `HighlightRankerTest`의 7개 테스트를 독립 JUnit으로 통과했다. 전체 빌드와 실기기 검증은 별도 확인이 필요하다.
+- `HighlightRankerTest` 7개와 Gradle 단위 테스트, `bundleRelease`, `lintRelease`가 통과했다. ARM64 네이티브 라이브러리의 ELF LOAD 정렬은 16KB다. 실기기 검증은 남아 있다.
 - 스토어 아이콘과 대표 이미지는 `docs/play-assets/`에 있다. 실제 앱 스크린샷은 실기기 또는 에뮬레이터에서 촬영한다.
+- 서명한 `BinCut-1.2.1-signed.aab`를 생성했다. SHA-256은 `fd3f2256f257276578aae9f81437715d7426b67d82b5fa580289c2116b2b765d`다.
+
+## 업로드 키
+
+이 PC의 `.bincut-tools/play-upload/`에 새 업로드 키와 Windows 사용자 계정으로 암호화한 비밀번호가 있다. 둘 다 Git에서 제외된다. 이 키를 Play의 최초 업로드 키로 사용하기 전에 안전한 별도 백업을 준비한다. DPAPI 비밀번호 파일은 다른 Windows 계정이나 PC에서 바로 복호화되지 않는다. 키와 비밀번호를 공개 저장소에 올리지 않는다.
+
+같은 Windows 계정에서 새 AAB를 서명하려면 `tools/Sign-PlayBundle.ps1 -Bundle <AAB 경로> -JavaHome <JDK 경로> -Output <새 출력 경로>`를 실행한다. 키를 잃어버린 경우 Play App Signing의 업로드 키 재설정 절차를 확인한다.
 
 ## 스토어 등록정보 초안
 
